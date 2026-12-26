@@ -6,11 +6,12 @@ import { Game } from './game.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { UI } from './ui.js';
+import { check } from './progress.js';
 const $ = id => document.getElementById(id); setLang(settings.lang);
 const app = window.ralli = { settings, params };
 class App {
   async boot() {
-    this.input = new Input(); this.sound = new Sound(settings); this.ui = new UI(this); view.update(); this.ui.texts(); this.progress(0, 'loading');
+    this.input = new Input(); this.sound = new Sound(settings); this.ui = new UI(this); view.update(); check(); this.ui.texts(); this.progress(0, 'loading');
     await this.graphics(); await document.fonts?.load("italic 900 40px Rubik").catch(() => { }); addEventListener('resize', () => this.resize()); this.input.on.KeyC = () => this.camera(); this.input.on.KeyR = () => this.game.state === 'race' && this.game.reset(); this.input.on.Escape = () => this.ui.pause(); document.addEventListener('visibilitychange', () => { if (document.hidden && this.playing && this.game.mode !== 'net') this.ui.pause(true); });
     await this.menuScene(); if (await this.bench()) return; $('load').classList.add('off'); const j = params.get('room'); const open = () => j ? this.ui.online(j.toUpperCase().slice(0, 5)) : this.ui.menu(); if (isTouch && window.ralliFS && !document.fullscreenElement && !params.get('manual')) this.ui.splash(open); else open(); this.back(); this.last = performance.now(); if (params.get('manual')) { app.app = this; app.ready = true; return; } app.app = this; app.ready = true; requestAnimationFrame(x => this.loop(x));
   }

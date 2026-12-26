@@ -1,5 +1,6 @@
 // Mashina ko'rinishi: kuzov, g'ildiraklar, rul + qo'llar (IK), asboblar, planshet, chiroqlar
 import * as THREE from 'three';
+import { sticker } from './progress.js';
 import { U, LITE, paintMaterial, matteMaterial, simpleCarMat, windshieldMaterial, mirrorMaterial } from './materials.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180;
 const A = V(0, Math.cos(66 * RAD), Math.sin(66 * RAD)), YW = V(0, Math.sin(66 * RAD), -Math.cos(66 * RAD)), XW = V(1, 0, 0), WC = V(-.36, .90, -.405), RIM = .178;
@@ -40,6 +41,7 @@ export class CarView {
     const h = a.p[2], X = t1.copy(up).negate(); if (a.s > 0) X.negate(); const Yb = t2.copy(fwd), Zb = t3.copy(palm); m4.makeBasis(X, Zb, t4.copy(Yb).negate()); h.quaternion.setFromRotationMatrix(m4); h.position.copy(grip).addScaledVector(Yb, -.010).addScaledVector(Zb, -.013);
     const wr = V().copy(h.position).addScaledVector(Yb, -.085).addScaledVector(Zb, -.012), L1 = .285, L2 = .262, d = V().copy(wr).sub(sh); let D = d.length(); if (D > L1 + L2 - .002) { D = L1 + L2 - .002; } const dir = d.clone().normalize(), c = (L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), s = Math.sqrt(Math.max(0, 1 - c * c)), pole = V(a.s * .75, -1, .15).addScaledVector(dir, -V(a.s * .75, -1, .15).dot(dir)).normalize(); const el = V().copy(sh).addScaledVector(dir, L1 * c).addScaledVector(pole, L1 * s); const hint = V(0, 1, 0); this.limb(a.p[0], sh, el, hint); this.limb(a.p[1], el, wr, hint);
   }
+  setTitle(id) { if (this.ttl === id) return; this.ttl = id; const u = this.u; u.ttl.value?.dispose(); u.ttl.value = null; u.ttlOn.value = 0; if (!id) return; const t = new THREE.CanvasTexture(sticker(id)); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; u.ttl.value = t; u.ttlOn.value = 1; }
   setMirror(t) { this.u.mir.value = t; this.u.mirOn.value = 1; }
   setCockpit(on, hood) { if (!this.detailed) return; this.N.glass_front.visible = this.N.banner.visible = !hood; if (this.mode !== (on ? 1 : hood ? 2 : 0)) { this.mode = on ? 1 : hood ? 2 : 0; for (const w of this.wheels) w.g.visible = !(on || hood) || !this.lite; if (this.lite) for (const n of ['interior', 'driver_body', 'codriver_body', 'column', 'gauge_speed', 'gauge_rpm']) if (this.N[n]) this.N[n].visible = !hood; if (this.lite) for (const p of [this.sw, this.nS, this.nR, this.hC, this.tab, ...this.arms.flatMap(a => a.p), ...this.carms.flatMap(a => a.p)]) p.visible = !hood; }
     if (this.mini && this.cm !== on) { this.cm = on; for (const p of [this.sw, this.nS, this.nR, this.tab, ...this.arms.flatMap(a => a.p), ...this.carms.flatMap(a => a.p)]) p.visible = on; for (const n of ['column', 'gauge_speed', 'gauge_rpm', 'mirror_in']) if (this.N[n]) this.N[n].visible = on; } this.hD.visible = !on; this.u.clip.value = on ? 1 : 0; }
@@ -60,5 +62,5 @@ export class CarView {
   tablet(track, s, txt, sub) { // jonli xarita
     const g = this.tg, W = 256, H = 356; g.fillStyle = '#20262b'; g.fillRect(0, 0, W, H); g.fillStyle = '#11151a'; g.fillRect(0, 0, W, 58); const a = track.at(s), c = Math.cos(-a.h), si = Math.sin(-a.h), S = 1.35; g.save(); g.beginPath(); g.rect(0, 58, W, H - 58); g.clip(); g.lineJoin = g.lineCap = 'round'; const i0 = Math.max(0, (s / 2 | 0) - 30), i1 = Math.min(track.n - 1, (s / 2 | 0) + 190), P = i => { const dx = track.x[i] - a.x, dz = track.z[i] - a.z; return [128 + (dx * c - dz * si) * S, 290 + (dx * si + dz * c) * S]; }; for (const [w, col, st] of [[17, '#49545d', i0], [9, '#f2d13c', i0]]) { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); for (let i = st; i <= i1; i += 2) { const p = P(i); i === st ? g.moveTo(...p) : g.lineTo(...p); } g.stroke(); } g.restore(); g.fillStyle = '#ff6a00'; g.beginPath(); g.moveTo(128, 274); g.lineTo(141, 304); g.lineTo(128, 297); g.lineTo(115, 304); g.fill(); g.fillStyle = '#ff5038'; g.font = "900 27px Rubik, sans-serif"; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt || 'LOKDRIFT', 14, 22, 228); g.fillStyle = '#e8ecef'; g.font = '700 18px Rubik, sans-serif'; g.fillText(sub || '', 14, 46, 228); this.tt.needsUpdate = true;
   }
-  dispose() { for (const m of Object.values(this.M)) m?.dispose(); this.mSp?.dispose(); this.mRp?.dispose(); this.tt?.dispose(); }
+  dispose() { for (const m of Object.values(this.M)) m?.dispose(); this.mSp?.dispose(); this.mRp?.dispose(); this.tt?.dispose(); this.u.ttl?.value?.dispose(); }
 }

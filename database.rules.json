@@ -27,6 +27,7 @@
             "color": { ".validate": "newData.isNumber()" },
             "ready": { ".validate": "newData.isNumber()" },
             "mic": { ".validate": "newData.isBoolean()" },
+            "title": { ".validate": "newData.isString() && newData.val().length <= 12" },
             "$x": { ".validate": false }
           }
         },
@@ -62,6 +63,7 @@
           ".validate": "newData.hasChildren(['n', 't'])",
           "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 14" },
           "t": { ".validate": "newData.isNumber() && newData.val() > 60 && newData.val() < 3600" },
+          "ti": { ".validate": "newData.isString() && newData.val().length <= 12" },
           "$x": { ".validate": false }
         }
       }

@@ -17,7 +17,7 @@ const P = new URLSearchParams(location.search); if (!s.bench3) { delete s.autoTi
 export const settings = s, params = P; export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { } };
 // natijalar jadvali (qurilmada)
 export const times = { get: tr => { try { return JSON.parse(localStorage.getItem('ralli.times.' + tr) || '[]'); } catch { return []; } }, add: (tr, r) => { const l = times.get(tr); l.push(r); l.sort((a, b) => a.t - b.t); const o = l.slice(0, 10); try { localStorage.setItem('ralli.times.' + tr, JSON.stringify(o)); } catch { } return o.indexOf(r); } };
-export const fmt = t => { if (t == null || !isFinite(t)) return '--:--.--'; const m = Math.floor(t / 60), x = t - m * 60; return m + ':' + (x < 10 ? '0' : '') + (Math.floor(x * 100) / 100).toFixed(2); };
+export const fmt = t => { if (t == null || !isFinite(t)) return '--:--.--'; const m = Math.floor(t / 60), x = t - m * 60; return m + ':' + (x < 10 ? '0' : '') + (Math.floor(x * 100 + 1e-6) / 100).toFixed(2); };
 
 // Telefon tik tursa (avtoburilish qulflangan bo'lsa ham) butun o'yin 90 gradusga buriladi
 export const view = { rot: false, w: innerWidth, h: innerHeight, toLocal: (x, y) => view.rot ? [y, innerWidth - x] : [x, y], rect: e => { const r = e.getBoundingClientRect(); if (!view.rot) return { left: r.left, top: r.top, width: r.width, height: r.height, right: r.right, bottom: r.bottom }; const l = r.top, t = innerWidth - r.right; return { left: l, top: t, width: r.height, height: r.width, right: l + r.height, bottom: t + r.width }; },

@@ -2,6 +2,7 @@
 // Firebase ulansa (src/firebase-config.js) o'yin o'sha Room sinfiga o'tadi. Bu sinf Room bilan bir xil interfeysga ega.
 import { Room } from './net.js';
 import { params } from './settings.js';
+import { myTitle, okTitle, share, merge } from './progress.js';
 const TEST = params.get('peer') && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? { host: 'localhost', port: 9100, path: '/', secure: false } : {};   // faqat mahalliy sinov uchun
 import { TRACK_IDS as TRACKS } from './track.js';
 const DOOR = 'lokdrift-ralli-v1-', ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -23,14 +24,14 @@ export class PeerRoom extends Room {
       r.slot = m.slot; r.meta = m.meta; r.players = m.players; r.off = m.now - Date.now(); r.run(); for (const k of Object.keys(r.players)) if (+k !== r.slot) for (const label of ['c', 'p']) r.bind(+k, r.peer.connect(r.players[k].pid, { label, reliable: label === 'c', serialization: 'json', metadata: { slot: r.slot, uid: r.id } }), label); return r;
     } catch (e) { r.peer.destroy(); throw e; }
   }
-  me(name, color) { return { uid: this.id, name: cleanName(name), color, ready: 0, mic: false, pid: this.peer.id }; }
+  me(name, color) { return { uid: this.id, name: cleanName(name), color, ready: 0, mic: false, pid: this.peer.id, title: myTitle() }; }
   // xona "eshigi": kod bo'yicha topiladigan manzil, uni boshlovchi ushlab turadi
   async openDoor() { const d = await open(DOOR + this.code); if (this.gone) return d.destroy(); this.door = d; d.on('connection', c => c.on('data', m => { if (m?.k === 'hello') this.hello(c, m.p || {}); })); }
-  hello(c, p) { const no = e => c.send({ k: 'no', e }); if (!this.isHost) return no('eNoRoom'); if (this.meta.state !== 'lobby') return no('eStarted'); let s = 0; while (s < 4 && this.players[s]) s++; if (s > 3) return no('eFull'); const q = { uid: String(p.uid).slice(0, 60), name: cleanName(p.name), color: 0, ready: 0, mic: false, pid: String(p.pid).slice(0, 80) }; this.players = { ...this.players, [s]: q }; this.last[s] = performance.now(); c.send({ k: 'ok', slot: s, meta: this.meta, players: this.players, now: this.now }); this.all({ k: 'join', s, p: q }, false, s); this.emit('players'); }
+  hello(c, p) { const no = e => c.send({ k: 'no', e }); if (!this.isHost) return no('eNoRoom'); if (this.meta.state !== 'lobby') return no('eStarted'); let s = 0; while (s < 4 && this.players[s]) s++; if (s > 3) return no('eFull'); const q = { uid: String(p.uid).slice(0, 60), name: cleanName(p.name), color: 0, ready: 0, mic: false, pid: String(p.pid).slice(0, 80), title: okTitle(p.title) }; this.players = { ...this.players, [s]: q }; this.last[s] = performance.now(); c.send({ k: 'ok', slot: s, meta: this.meta, players: this.players, now: this.now }); this.all({ k: 'join', s, p: q }, false, s); this.emit('players'); }
   run() {
     this.peer.on('connection', c => { const s = c.metadata?.slot, u = c.metadata?.uid; let n = 0; const go = () => { if (this.players[s]?.uid === u) this.bind(s, c, c.label); else if (n++ < 40 && !this.gone) setTimeout(go, 150); else c.close(); }; go(); }); this.iv = setInterval(() => this.beat(), 1000); this.bye = () => { this.all({ k: 'bye' }); this.peer.destroy(); this.door?.destroy(); }; addEventListener('pagehide', this.bye);
   }
-  bind(s, c, label) { const k = this.con[s] = this.con[s] || {}; k[label] = c; this.last[s] = performance.now(); c.on('data', m => { if (this.con[s]?.[label] === c) { this.last[s] = performance.now(); this.recv(s, m); } }); c.on('close', () => { if (label === 'c' && this.con[s]?.c === c) this.lost(s); }); c.on('error', () => { }); }
+  bind(s, c, label) { const k = this.con[s] = this.con[s] || {}; k[label] = c; this.last[s] = performance.now(); c.on('data', m => { if (this.con[s]?.[label] === c) { this.last[s] = performance.now(); this.recv(s, m); } }); c.on('close', () => { if (label === 'c' && this.con[s]?.c === c) this.lost(s); }); c.on('error', () => { }); if (label === 'c') { const hi = () => c.send({ k: 'bd', b: share() }); c.open ? hi() : c.on('open', hi); } }
   raw(s, m, fast) { const k = this.con[s], ch = fast && k?.p?.open ? k.p : k?.c?.open ? k.c : null; if (ch) { if (!fast || (ch.dataChannel?.bufferedAmount || 0) < 6000) ch.send(m); return; } const h = this.hostSlot; if (h !== s && h !== this.slot && this.con[h]?.c?.open) this.con[h].c.send({ k: 'fwd', to: s, m }); } // to'g'ri yo'l yopiq bo'lsa boshlovchi orqali
   all(m, fast, skip) { for (const k of Object.keys(this.players)) if (+k !== this.slot && +k !== skip) this.raw(+k, m, fast); }
   recv(s, m) {
@@ -40,11 +41,12 @@ export class PeerRoom extends Room {
       case 'ping': this.raw(s, { k: 'pong', t: m.t, n: this.now }); break;
       case 'pong': if (host) { const r = Date.now() - m.t; if (r >= 0 && r <= this.rtt * 1.25) { this.rtt = Math.min(this.rtt, r); this.off += (m.n + r / 2 - Date.now() - this.off) * (this.sy ? .4 : 1); this.sy = true; } } break;
       case 'p': if (typeof m.d === 'string' && m.d.length < 220 && (m.s === s || (host && !P[m.s]))) this.push(+m.s, m.d); break;
-      case 'me': if (P[s]) { this.players = { ...P, [s]: { ...P[s], ready: Number(m.o.ready ?? P[s].ready), mic: !!(m.o.mic ?? P[s].mic) } }; this.emit('players'); } break;
+      case 'me': if (P[s]) { this.players = { ...P, [s]: { ...P[s], ready: Number(m.o.ready ?? P[s].ready), mic: !!(m.o.mic ?? P[s].mic), title: okTitle(m.o.title ?? P[s].title) } }; this.emit('players'); } break;
       case 'meta': if (host && TRACKS.includes(m.m?.track)) { const p = this.meta; this.meta = m.m; this.emit('meta', this.meta, p); } break;
-      case 'join': if (host) { this.players = { ...P, [m.s]: { ...m.p, name: cleanName(m.p.name) } }; this.emit('players'); } break;
+      case 'join': if (host) { this.players = { ...P, [m.s]: { ...m.p, name: cleanName(m.p.name), title: okTitle(m.p.title) } }; this.emit('players'); } break;
       case 'left': if (host && +m.s !== this.slot) this.drop(+m.s); break;
       case 'fin': if ((m.s === s || (host && !P[m.s])) && isFinite(m.t)) { this.fin = { ...this.fin, [m.s]: m.t }; this.emit('fin'); } break;
+      case 'bd': merge(m.b); this.emit('board'); break;
       case 'clr': if (host) { this.fin = {}; this.snap = {}; } break;
       case 'sig': if (this.sigH[s]) this.sigH[s](m.m); else (this.sigQ[s] = this.sigQ[s] || []).push(m.m); break;
       case 'bye': this.lost(s, true); break;
@@ -60,6 +62,7 @@ export class PeerRoom extends Room {
   send(slot, v) { this.all({ k: 'p', s: slot, d: this.encode(v) }, true); }
   finish(slot, t) { this.fin = { ...this.fin, [slot]: t }; this.all({ k: 'fin', s: slot, t }); this.emit('fin'); }
   async clearRace() { this.fin = {}; this.snap = {}; this.all({ k: 'clr' }); }
+  sync() { this.all({ k: 'bd', b: share() }); }
   signal(to, msg) { this.raw(to, { k: 'sig', m: msg }); }
   onSignal(from, f) { this.sigH[from] = f; for (const m of (this.sigQ[from] || []).splice(0)) f(m); return () => { if (this.sigH[from] === f) delete this.sigH[from]; }; }
   async leave() { this.gone = true; clearInterval(this.iv); removeEventListener('pagehide', this.bye); this.all({ k: 'bye' }); await new Promise(r => setTimeout(r, 250)); this.peer.destroy(); this.door?.destroy(); }

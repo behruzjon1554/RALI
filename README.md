@@ -46,7 +46,14 @@ Trassalar: o'rmon yo'li (5,7 km), tog' yo'li (4,8 km), yomg'irli yo'l (3,5 km, h
 
 Ko'rinishni burish: ekranni surish. Gamepad ham ishlaydi.
 
-## 4. Grafika rejimlari
+## 4. Missiya, titul, reyting
+
+- `src/progress.js`: missiyalar ro'yxati, titullar (vinil rasmi ham shu yerda chiziladi), reyting.
+- Har missiya bitta titul ochadi. Tanlangan titul mashinaning orqasi va yonlariga vinil bo'lib yopishadi, onlaynda boshqalar ham ko'radi.
+- "Eng tez o'yinchi" tituli faqat istalgan trassa reytingida birinchi turgan odamda ishlaydi (kamida 2 kishi bo'lsa).
+- Reyting Firebase'siz telefonda saqlanadi va onlayn xonada do'stlar bilan almashiladi. Firebase ulansa, butun dunyo bo'yicha bo'ladi.
+
+## 4.1. Grafika rejimlari
 
 | | Past | O'rta | Kuchli |
 |---|---|---|---|

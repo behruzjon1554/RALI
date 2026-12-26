@@ -1,6 +1,7 @@
 // Onlayn: Firebase Realtime Database. Xona, o'yinchilar (0..3 o'rin), holat uzatish, signalizatsiya
 import { firebaseConfig, SEND_HZ } from './firebase-config.js';
 import { params } from './settings.js';
+import { myTitle } from './progress.js';
 let cfg = firebaseConfig; const EMU = params.get('emu'); if (EMU && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) cfg = { apiKey: 'demo', projectId: 'demo-ralli', databaseURL: `http://127.0.0.1:9000?ns=demo-ralli-default-rtdb`, appId: '1:1:web:1' };
 export const configured = () => !!(cfg.apiKey && cfg.databaseURL);
 let F = null, conn = null;
@@ -19,7 +20,7 @@ export class Room {
   static async create(name, color, track) { await wait(connect()); const { D, db } = F; for (let i = 0; i < 6; i++) { const r = new Room(); r.code = Array.from(crypto.getRandomValues(new Uint8Array(5)), b => ABC[b % ABC.length]).join(''); const s = await wait(D.get(D.ref(db, `rooms/${r.code}/players`))); if (s.exists()) continue; await wait(D.remove(D.ref(db, `rooms/${r.code}`))); await wait(D.set(r.r('meta'), { host: F.uid, track, state: 'lobby', created: D.serverTimestamp() })); await r.enter(name, color); return r; } throw new Error('eNet'); }
   static async join(code, name, color) { await wait(connect()); const { D, db } = F, r = new Room(); r.code = code; const s = await wait(D.get(D.ref(db, `rooms/${code}`))), v = s.val(); if (!v?.meta || !v.players) throw new Error('eNoRoom'); if (Object.keys(v.players).length >= 4) throw new Error('eFull'); if (v.meta.state !== 'lobby') throw new Error('eStarted'); await r.enter(name, color); return r; }
   async enter(name, color) {
-    const { D } = F; let slot = -1; for (let i = 0; i < 4 && slot < 0; i++) { const res = await wait(D.runTransaction(this.r('players/' + i), c => c === null ? { uid: F.uid, name, color, ready: 0, mic: false } : undefined, { applyLocally: false })).catch(e => { if (e.message === 'eNet') throw e; return null; }); if (res?.committed && res.snapshot.val()?.uid === F.uid) slot = i; } if (slot < 0) throw new Error('eFull'); this.slot = slot;
+    const { D } = F; let slot = -1; for (let i = 0; i < 4 && slot < 0; i++) { const res = await wait(D.runTransaction(this.r('players/' + i), c => c === null ? { uid: F.uid, name, color, ready: 0, mic: false, title: myTitle() } : undefined, { applyLocally: false })).catch(e => { if (e.message === 'eNet') throw e; return null; }); if (res?.committed && res.snapshot.val()?.uid === F.uid) slot = i; } if (slot < 0) throw new Error('eFull'); this.slot = slot;
     this.od = [D.onDisconnect(this.r('pos/' + slot)), D.onDisconnect(this.r('sig/' + slot)), D.onDisconnect(this.r('players/' + slot))]; for (const o of this.od) o.remove(); const L = (p, f) => this.un.push(D.onValue(this.r(p), f, () => { })); D.remove(this.r('sig/' + slot)).catch(() => { });
     L('players', s => { const v = s.val() || {}, n = {}; for (const k of Object.keys(v)) if (v[k]?.uid) n[k] = v[k]; const old = this.players; this.players = n; if (!n[slot]) { if (!this.gone) { this.gone = true; this.emit('closed'); } return; } for (const k of Object.keys(old)) if (!n[k]) { delete this.snap[k]; this.emit('left', +k, old[k]); } this.migrate(); this.emit('players'); });
     L('meta', s => { const m = s.val(); if (!m) return; const p = this.meta; this.meta = m; this.migrate(); this.emit('meta', m, p); }); L('fin', s => { this.fin = s.val() || {}; this.emit('fin'); });
@@ -30,6 +31,7 @@ export class Room {
   setMeta(o) { return F.D.update(this.r('meta'), o); }
   setMe(o) { return F.D.update(this.r('players/' + this.slot), o).catch(() => { }); }
   // ---- holat: "t,x,y,z,qx,qy,qz,qw,vx,vy,vz,steer,rpm,brake,s" ----
+  sync() { }
   encode(v) { const q = v.q; return [Math.round(this.now), ...v.p.map(a => a.toFixed(2)), ...q.map(a => Math.round(a * 1e4)), ...v.v.map(a => a.toFixed(1)), Math.round(v.steer * 100), Math.round(v.rpm), v.brake > .1 ? 1 : 0, v.surf.s.toFixed(1), Math.round(v.slip * 100)].join(','); }
   send(slot, v) { F.D.set(this.r('pos/' + slot), this.encode(v)).catch(() => { }); }
   push(k, str) { const a = str.split(',').map(Number); if (a.length < 16 || a.some(x => !isFinite(x))) return; const b = this.snap[k] = this.snap[k] || []; if (b.length && a[0] <= b[b.length - 1].t) return; b.push({ t: a[0], p: a.slice(1, 4), q: a.slice(4, 8).map(x => x / 1e4), v: a.slice(8, 11), steer: a[11] / 100, rpm: a[12], brake: a[13], s: a[14], slip: a[15] / 100 }); if (b.length > 20) b.shift(); }
@@ -46,5 +48,5 @@ export class Room {
   async leave() { this.gone = true; for (const u of this.un) u(); this.un = []; for (const o of this.od || []) o.cancel().catch(() => { }); const last = Object.keys(this.players).length <= 1; await Promise.all(['pos/', 'sig/'].map(p => F.D.remove(this.r(p + this.slot)).catch(() => { }))); await F.D.remove(this.r('players/' + this.slot)).catch(() => { }); if (last) await F.D.remove(F.D.ref(F.db, 'rooms/' + this.code)).catch(() => { }); }
 }
 // dunyo natijalari
-export async function pushScore(track, name, t) { if (!configured()) return; await wait(connect()); const { D, db, uid } = F, r = D.ref(db, `scores/${track}/${uid}`), s = await wait(D.get(r)); if (!s.exists() || s.val().t > t) await D.set(r, { n: name, t: Math.round(t * 1000) / 1000 }); }
-export async function topScores(track) { await wait(connect()); const { D, db } = F, s = await wait(D.get(D.query(D.ref(db, 'scores/' + track), D.orderByChild('t'), D.limitToFirst(20)))), o = []; s.forEach(c => { o.push(c.val()); }); return o; }
+export async function pushScore(track, name, t, ti = '') { if (!configured()) return; await wait(connect()); const { D, db, uid } = F, r = D.ref(db, `scores/${track}/${uid}`), s = await wait(D.get(r)); if (!s.exists() || s.val().t > t) await D.set(r, { n: name, t: Math.round(t * 1000) / 1000, ti }); }
+export async function topScores(track) { await wait(connect()); const { D, db } = F, s = await wait(D.get(D.query(D.ref(db, 'scores/' + track), D.orderByChild('t'), D.limitToFirst(50)))), o = []; s.forEach(c => { o.push({ ...c.val(), uid: c.key, me: c.key === F.uid }); }); return o; }
