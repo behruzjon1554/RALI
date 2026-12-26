@@ -1,7 +1,7 @@
 import { guessLang } from './i18n.js';
 export const isTouch = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 1;
 export const PRESETS = {
-  low: { post: false, lite: 1, minScale: .55, fps: 60, res: 1080, dpr: 3, trees: .7, grass: .42, grassFar: 32, view: 260, lod: .5, shadow: 1, carOnly: 1, shadowSize: 1024, shadowFar: 26, pom: 0, groundNormals: 2, msaa: 0, ssao: 0, bloom: 0, god: 0, mblur: 0, haze: 0, clearcoat: 1, bakeSize: 2048, aniso: 4, skyLow: 1, parts: 120, dust: .5 },
+  low: { post: false, lite: 1, mini: 1, minScale: .55, fps: 60, res: 720, dpr: 3, trees: .42, grass: .2, grassFar: 22, view: 185, lod: .34, shadow: 0, pom: 0, groundNormals: 0, msaa: 0, ssao: 0, bloom: 0, god: 0, mblur: 0, haze: 0, clearcoat: 0, bakeSize: 1024, aniso: 2, skyLow: 1, parts: 60, dust: .3 },
   medium: { post: true, lite: 1, minScale: .7, fps: 60, res: 1080, dpr: 3, trees: .9, grass: .75, grassFar: 46, view: 330, lod: .58, shadow: 1, shadowSize: 1536, shadowFar: 60, pom: 6, groundNormals: 1, msaa: 4, ssao: 0, bloom: 5, god: 1, mblur: 5, haze: 0, clearcoat: 1, bakeSize: 2048, aniso: 8, skyLow: 1, parts: 240, dust: .75 },
   high: isTouch
     ? { post: true, lite: 1, minScale: .7, fps: 60, res: 1080, dpr: 3, trees: 1, grass: 1, grassFar: 56, view: 400, lod: .85, shadow: 1, shadowSize: 2048, shadowFar: 85, pom: 9, groundNormals: 1, msaa: 4, ssao: 1, bloom: 5, god: 1, mblur: 7, haze: 1, clearcoat: 1, bakeSize: 2048, aniso: 8, parts: 320, dust: 1 }
@@ -13,7 +13,7 @@ export function autoQuality() {
 }
 const KEY = 'ralli.v2', def = { lang: guessLang(), quality: 'auto', control: isTouch ? 'arrows' : 'keys', volume: .8, codriver: true, fps: false, sens: 1.3, cam: 0, name: '', color: 0, track: 'forest', fx: {} };
 let s; try { s = { ...def, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; const o = JSON.parse(localStorage.getItem('ralli.v1') || 'null'); if (o && !localStorage.getItem(KEY)) for (const k of ['lang', 'name', 'track', 'cam', 'volume', 'codriver']) if (o[k] !== undefined) s[k] = o[k]; } catch { s = { ...def }; }
-const P = new URLSearchParams(location.search); if (!s.bench2) { delete s.autoTier; delete s.autoLow; } if (s.quality === 'ultra') s.quality = 'high'; if (P.get('q')) s.quality = P.get('q'); if (P.get('lang')) s.lang = P.get('lang');
+const P = new URLSearchParams(location.search); if (!s.bench3) { delete s.autoTier; delete s.autoLow; } if (s.quality === 'ultra') s.quality = 'high'; if (P.get('q')) s.quality = P.get('q'); if (P.get('lang')) s.lang = P.get('lang');
 export const settings = s, params = P; export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { } };
 // natijalar jadvali (qurilmada)
 export const times = { get: tr => { try { return JSON.parse(localStorage.getItem('ralli.times.' + tr) || '[]'); } catch { return []; } }, add: (tr, r) => { const l = times.get(tr); l.push(r); l.sort((a, b) => a.t - b.t); const o = l.slice(0, 10); try { localStorage.setItem('ralli.times.' + tr, JSON.stringify(o)); } catch { } return o.indexOf(r); } };

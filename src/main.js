@@ -24,21 +24,21 @@ class App {
   }
   // birinchi ochilishda videokarta sinovi: "Past" juda yengil kelsa, avtomatik "O'rta" ga o'tamiz
   async bench() {
-    if (!isTouch || settings.quality !== 'auto' || settings.bench2 || params.get('manual') || params.get('q')) return false; const g = this.game, gl = this.r.getContext(), px = new Uint8Array(4); let a = 0; g.update(1 / 60);
+    if (!isTouch || settings.quality !== 'auto' || settings.bench3 || params.get('manual') || params.get('q')) return false; const g = this.game, gl = this.r.getContext(), px = new Uint8Array(4); let a = 0; g.update(1 / 60);
     for (let i = 0; i < 9; i++) { const t0 = performance.now(); g.render(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i > 2) a += (performance.now() - t0) / 6; await new Promise(r => setTimeout(r, 0)); }
-    settings.bench2 = Math.round(a * 10) / 10; if (this.qName === 'low') { settings.startScale = Math.max(.55, Math.min(1, Math.sqrt(20 / a))); if (a < 6) settings.autoTier = 'medium'; } save(); if (this.qName === 'low' && settings.autoTier === 'medium') { location.reload(); return true; } if (settings.startScale < 1 && this.qName === 'low') { g.scale = settings.startScale; this.resize(); } return false;
+    settings.bench3 = Math.round(a * 10) / 10; if (this.qName === 'low') { settings.startScale = Math.max(.55, Math.min(1, Math.sqrt(15 / a))); if (a < 4) settings.autoTier = 'medium'; } save(); if (this.qName === 'low' && settings.autoTier === 'medium' && !params.get('q')) { location.reload(); return true; } if (settings.startScale < 1 && this.qName === 'low') { g.scale = settings.startScale; this.resize(); } return false;
   }
   resize() { view.update(); this.game?.resize(view.w, view.h); }
   async menuScene() { await this.game.load(settings.track, p => this.progress(.6 + p * .4, 'building')); $('load').classList.add('off'); this.idle(); }
   idle() { document.body.classList.remove('drive'); const g = this.game; g.menuCam = true; g.start('solo'); g.state = 'idle'; this.playing = false; this.ui.hud(false); this.input.layout(false); this.sound.silence(); g.world.updateVeg(g.cam, true); }
   async play(mode, room) { this.sound.init(); if (isTouch) this.fullscreen(); await this.game.load(room ? room.meta.track : settings.track, p => this.progress(p, 'building')); this.mode = mode; const g = this.game; g.menuCam = false; g.start(mode, room); this.playing = true; this.ui.clear(); this.ui.hud(true); this.input.layout(true); this.input.calibrate(); g.placeCam(0, true); g.world.updateVeg(g.cam, true); g.render(0); g.fs = []; $('load').classList.add('off'); document.body.classList.add('drive'); }
   // orqaga surish: birinchisi pauza/ogohlantirish, 2.5 s ichida ikkinchisi chiqaradi
-  back() { if (!isTouch) return; try { history.pushState({ r: 1 }, ''); } catch { return; } let t0 = 0; addEventListener('popstate', () => { const n = Date.now(); if (n - t0 < 2500) { history.back(); return; } t0 = n; try { history.pushState({ r: 1 }, ''); } catch { } if (this.playing) this.ui.pause(true); this.ui.toast(t('exit')); }); }
+  back() { if (!isTouch) return; try { history.pushState({ r: 1 }, ''); } catch { return; } let t0 = 0; addEventListener('popstate', () => { const n = Date.now(), bk = document.querySelector('#ui.show [data-a=back]'); if (bk && !this.ui.room) { try { history.pushState({ r: 1 }, ''); } catch { } bk.click(); return; } if (n - t0 < 2500) { history.back(); return; } t0 = n; try { history.pushState({ r: 1 }, ''); } catch { } if (this.playing) this.ui.pause(true); this.ui.toast(t('exit')); }); }
   fullscreen() { }   // index.html boshidagi skript har teginishda bajaradi
   camera() { settings.cam = (settings.cam + 1) % 3; this.game.cut = true; this.game.world?.updateVeg(this.game.cam, true); save(); }
   applyQuality() { save(); const u = new URL(location.href); u.searchParams.delete('q'); location.replace(u); }   // renderer sifat bilan birga qayta quriladi
   loop(now) { requestAnimationFrame(x => this.loop(x)); // 120 Hz ekranda ham 60 kadr (menyuda 30): telefon qizimasin, batareya tejalsin
-    const cap = document.hidden ? 1 : !this.playing ? 30 : this.q.fps || 0; if (cap && now - this.last < 1000 / cap - 2.5) return; const ms = now - this.last; this.last = now; if (this.lost || document.hidden || !this.game.world || !$('load').classList.contains('off')) return; this.tick(ms / 1000); this.game.adapt(ms); }
+    const cap = document.hidden ? 1 : !this.playing ? 30 : this.game.half ? 30 : this.q.fps || 0; if (cap && now - this.last < 1000 / cap - 2.5) return; const ms = now - this.last; this.last = now; if (this.lost || document.hidden || !this.game.world || !$('load').classList.contains('off')) return; this.tick(ms / 1000); this.game.adapt(ms); }
   tick(dt) { const g = this.game; dt = Math.min(dt, .1); g.update(dt); if (this.playing && g.me) this.sound.update(g.me.v, settings.cam === 0, !g.paused && g.state !== 'idle'); this.ui.frame(dt); g.render(dt); }
 }
 new App().boot().catch(e => { console.error(e); $('loadT').textContent = (/webgl/i.test(e.message) ? 'WebGL2 kerak / WebGL2 required. ' : '') + e.message; });

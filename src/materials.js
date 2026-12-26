@@ -3,6 +3,8 @@ export const U = { time: { value: 0 }, sun: { value: new THREE.Vector3(0, 1, 0) 
 
 // "Past" rejim: faqat diffuz yorug'lik (yaltirash hisobi yo'q) - kuchsiz telefonlarda 2 barobar tez
 export const LITE = { on: false };
+// atrof xaritasi o'rniga oddiy osmon/yer yorug'ligi
+const liteMaps = s => { if (LITE.on) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', 'irradiance+=mix(vec3(.42,.38,.27),vec3(1.50,1.78,2.20),dot(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz))*.5+.5);'); };
 const liteLight = () => LITE.on ? `
   #undef RE_IndirectSpecular
   void RE_IDL(const in vec3 irr,const in vec3 P,const in vec3 N,const in vec3 V,const in vec3 cN,const in PhysicalMaterial mt,inout ReflectedLight rl){ rl.indirectDiffuse+=irr*BRDF_Lambert(mt.diffuseColor); }
@@ -14,7 +16,7 @@ const liteLight = () => LITE.on ? `
 // ---------- Yer: shag'al yo'l + o't + o'rmon to'shamasi + qoya ----------
 export function groundMaterial(tex, q, isRoad, flavor) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: .85 });
-  m.defines = { ...m.defines, STANDARD: '' }; if (isRoad && q.pom) m.defines.POM = q.pom; if (q.groundNormals) m.defines.GN = q.groundNormals; if (flavor === 'mountain') m.defines.MOUNT = 1; if (!q.post) m.defines.LITE = 1;
+  m.defines = { ...m.defines, STANDARD: '' }; if (isRoad && q.pom) m.defines.POM = q.pom; m.defines.GN = q.groundNormals || 0; if (flavor === 'mountain') m.defines.MOUNT = 1; if (!q.post) m.defines.LITE = 1;
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { gC: { value: tex.gravel_ch }, gN: { value: tex.gravel_nra }, rC: { value: tex.grass_ch }, rN: { value: tex.grass_nra }, fC: { value: tex.forest_ch }, fN: { value: tex.forest_nra }, kC: { value: tex.rock_ch }, kN: { value: tex.rock_nra }, tBake: U.bake, uBakeR: U.bakeR, uSFar: U.shadowFar, uBakeOnly: U.bakeOnly, uSunW: U.sun, uPom: U.pom });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aG; varying vec4 vG; varying vec3 vWp; varying vec3 vWn;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvG=aG; vWp=(modelMatrix*vec4(transformed,1.)).xyz; vWn=normal;');
@@ -94,6 +96,7 @@ export function groundMaterial(tex, q, isRoad, flavor) {
       #define RE_Direct RE_Ground`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=gAO; reflectedLight.indirectSpecular*=mix(gAO*gAO*.6,1.15,gPud);');
   };
+  { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); liteMaps(s); }; }
   m.customProgramCacheKey = () => 'ground' + (isRoad ? q.pom : 0) + '_' + q.groundNormals + flavor + !q.post; return m;
 }
 
@@ -121,7 +124,7 @@ export function vegMaterial(map, { grass = false, a2c = false } = {}) {
       .replace('#include <normal_fragment_maps>', 'normal=normalize(vNormal);').replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + liteLight() + LEAF)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=mix(.5,1.,vV.x); reflectedLight.indirectSpecular*=.2*vV.x;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=' + (a2c ? 'diffuseColor.a' : '1.') + ';');
     if (grass) s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);');
-  }; m.customProgramCacheKey = () => 'veg' + grass + a2c + LITE.on;
+    liteMaps(s); }; m.customProgramCacheKey = () => 'veg' + grass + a2c + LITE.on;
   const d = new THREE.MeshDepthMaterial({ map, alphaTest: .45, side: THREE.DoubleSide }); d.onBeforeCompile = s => { Object.assign(s.uniforms, { uTime: U.time, uWind: U.wind }); vtx(s); }; d.customProgramCacheKey = () => 'vegd' + grass; m.userData.depth = d; return m;
 }
 export function impostorMaterial(map, a2c) { // kameraga qaragan "daraxt surati"
@@ -136,7 +139,7 @@ export function impostorMaterial(map, a2c) { // kameraga qaragan "daraxt surati"
       .replace('#include <alphatest_fragment>', a2c ? 'diffuseColor.a=clamp((diffuseColor.a-.42)/max(fwidth(diffuseColor.a),.001)+.5,0.,1.); if(diffuseColor.a<.02) discard;' : '#include <alphatest_fragment>')
       .replace('#include <normal_fragment_maps>', `float lum=dot(diffuseColor.rgb,vec3(.3,.6,.1)); vec3 nw=normalize(vR*(vQ.x*.30)+vec3(0.,.30+lum*1.5,0.)+vT*.75); normal=normalize((viewMatrix*vec4(nw,0.)).xyz);`)
       .replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + liteLight() + LEAF).replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=' + (a2c ? 'diffuseColor.a' : '1.') + ';');
-  }; m.customProgramCacheKey = () => 'imp' + !!a2c + LITE.on; return m;
+    liteMaps(s); }; m.customProgramCacheKey = () => 'imp' + !!a2c + LITE.on; return m;
 }
 export function rockMaterial(tex) {
   const m = new THREE.MeshStandardMaterial({ roughness: .9, envMapIntensity: .6 });
@@ -144,7 +147,8 @@ export function rockMaterial(tex) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aV; varying float vA; varying vec3 vWp; varying vec3 vWn;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvA=aV.x; vWp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz; vWn=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*normal);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA; varying vec3 vWp; varying vec3 vWn; uniform sampler2D kC,kN;').replace('#include <map_fragment>', `vec3 N0=normalize(vWn); vec3 aw=pow(abs(N0),vec3(4.)); aw/=aw.x+aw.y+aw.z; vec3 q=vWp/2.2; vec4 k=texture2D(kC,q.zy)*aw.x+texture2D(kC,q.xz)*aw.y+texture2D(kC,q.xy)*aw.z; vec4 kn=texture2D(kN,q.zy)*aw.x+texture2D(kN,q.xz)*aw.y+texture2D(kN,q.xy)*aw.z; diffuseColor.rgb=mix(k.rgb,vec3(.13,.17,.05)*(.6+k.a),smoothstep(.72,.95,N0.y+(k.a-.5)*.5)*.75)*vA*1.15;`)
       .replace('#include <normal_fragment_maps>', 'vec2 nx=(kn.xy*2.-1.)*.9; normal=normalize((viewMatrix*vec4(normalize(N0+vec3(nx.x*(1.-aw.x),nx.y*(1.-aw.y),nx.x*aw.x+nx.y*aw.y)),0.)).xyz);').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=vA*kn.a;'); };
-  m.customProgramCacheKey = () => 'rock'; return m;
+  { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); if (LITE.on) { liteMaps(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + liteLight() + '\n#undef RE_Direct\n#define RE_Direct RE_DL'); } }; }
+  m.customProgramCacheKey = () => 'rock' + LITE.on; return m;
 }
 // ---------- Mashina ----------
 export const noAlpha = m => { m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; return m; };
@@ -167,8 +171,9 @@ export function matteMaterial(u, clip, lite) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1.35 }); m.defines = { ...m.defines, STANDARD: '', USE_UV: '' };
   m.onBeforeCompile = s => { carCommon(s, u); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 ${clip ? 'if(uClip>.5&&vCar.y>.545&&vCar.z>-.12) discard;' : ''}
-      ${lite ? 'const float gr=.5;' : 'float gr=vn(vCar*260.); diffuseColor.rgb*=.90+.20*gr;'} float dn=vn(vCar*7.); float ex=step(.80,abs(vCar.x))+step(1.0,abs(vCar.z)); gD=smoothstep(.75,.1,vCar.y+(dn-.5)*.6)*uDirt*min(ex,1.); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.235,.165,.105)*(.7+.5*dn),gD*.75);`)
+      ${lite ? 'const float gr=.5;' : 'float gr=vn(vCar*260.); diffuseColor.rgb*=.90+.20*gr;'} ${lite ? 'const float dn=.5;' : 'float dn=vn(vCar*7.);'} float ex=step(.80,abs(vCar.x))+step(1.0,abs(vCar.z)); gD=smoothstep(.75,.1,vCar.y+(dn-.5)*.6)*uDirt*min(ex,1.); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.235,.165,.105)*(.7+.5*dn),gD*.75);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(clamp(vUv.x+(gr-.5)*.12,.05,1.),.95,gD);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vUv.y*(1.-gD);').replace('#include <aomap_fragment>', 'float ca=dot(vColor.rgb,vec3(.4))+.35; '); };
+  if (lite) { const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', 'irradiance+=mix(vec3(.24,.21,.16),vec3(.80,.94,1.16),dot(normal,normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz))*.5+.5);').replace('float metalnessFactor=vUv.y*(1.-gD);', 'float metalnessFactor=0.;').replace('#include <lights_physical_pars_fragment>', '#include <lights_physical_pars_fragment>' + liteLight() + '\n#undef RE_Direct\n#define RE_Direct RE_DL'); }; }
   m.customProgramCacheKey = () => 'matte' + !!clip + !!lite; return m;
 }
 export function simpleCarMat(u, p) { const m = new THREE.MeshStandardMaterial(p); m.onBeforeCompile = s => { s.uniforms.uMask = u.mask; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMask;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n' + (p.transparent ? '' : 'gl_FragColor.a=uMask;')); }; m.customProgramCacheKey = () => 'cs' + !!p.transparent; if (p.transparent) { noAlpha(m); m.depthWrite = false; } return m; }

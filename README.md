@@ -11,7 +11,11 @@ Brauzerda (telefon va kompyuterda) o'ynaladigan 3D onlayn ralli. Three.js r188, 
 
 Telefonda ilova kabi ochish: Chrome → ⋮ → **Asosiy ekranga qo'shish**. Shunda o'yin har safar darhol to'liq ekranda ochiladi. iPhone'da Safari → Ulashish → **Add to Home Screen** (iPhone brauzeri oddiy sahifaga to'liq ekranni bermaydi).
 
-## 2. Onlayn rejim: Firebase (bepul Spark tarif)
+## 2. Onlayn rejim
+
+**Sozlamasiz (hozir yoqilgan):** telefonlar WebRTC orqali bir-biriga to'g'ridan-to'g'ri ulanadi (`src/peer.js`). Ularni PeerJS'ning bepul ommaviy serveri tanishtiradi. O'yinchilar bir-birining IP manzilini texnik jihatdan ko'rishi mumkin, shuning uchun kodni faqat tanishlarga ber. Dunyo natijalari jadvali bu usulda yo'q.
+
+**Firebase (ixtiyoriy, bepul Spark tarif):** `src/firebase-config.js` to'ldirilsa, o'yin o'zi Firebase'ga o'tadi:
 
 1. <https://console.firebase.google.com> → **Add project**.
 2. **Build → Realtime Database → Create Database** (Yevropa serveri O'zbekistonga yaqinroq) → *locked mode*.
@@ -64,4 +68,4 @@ FPS tushsa o'yin avval o't/daraxt masofasini, keyin aniqlikni kamaytiradi. FPS k
 
 Mashina, salon, ekipaj, daraxt va o'simlik modellari, stikerlar: Lokdrift Studio uchun `tools/` skriptlari bilan yasalgan. Haqiqiy brend logotipi, nomi yoki davlat raqami ishlatilmagan.
 
-three.js (MIT), Firebase JS SDK (Apache-2.0), Basis Universal (Apache-2.0), meshoptimizer (MIT), Rubik shrifti (SIL OFL 1.1).
+three.js (MIT), PeerJS (MIT), Firebase JS SDK (Apache-2.0), Basis Universal (Apache-2.0), meshoptimizer (MIT), Rubik shrifti (SIL OFL 1.1).
