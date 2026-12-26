@@ -1,1 +1,67 @@
-# RALI
+# Ralli · Lokdrift Studio
+
+Brauzerda (telefon va kompyuterda) o'ynaladigan 3D onlayn ralli. Three.js r188, qurish (build) bosqichi yo'q: papkani GitHub Pages'ga qo'ysang bo'ldi.
+
+## 1. GitHub Pages'ga joylash
+
+1. Repozitoriy **public** bo'lsin, fayllar `main` branchida tursin.
+2. Repozitoriyda **Settings → Pages**.
+3. **Source: Deploy from a branch**, **Branch: main**, papka **/ (root)** → **Save**.
+4. 1-2 daqiqadan keyin o'yin `https://behruzjon1554.github.io/RALI/` manzilida ochiladi.
+
+Telefonda ilova kabi ochish: Chrome → ⋮ → **Asosiy ekranga qo'shish**. Shunda o'yin har safar darhol to'liq ekranda ochiladi. iPhone'da Safari → Ulashish → **Add to Home Screen** (iPhone brauzeri oddiy sahifaga to'liq ekranni bermaydi).
+
+## 2. Onlayn rejim: Firebase (bepul Spark tarif)
+
+1. <https://console.firebase.google.com> → **Add project**.
+2. **Build → Realtime Database → Create Database** (Yevropa serveri O'zbekistonga yaqinroq) → *locked mode*.
+3. **Build → Authentication → Get started → Anonymous → Enable**. Foydalanuvchi hech narsa kiritmaydi, bu faqat himoya qoidalari uchun.
+4. **Project settings → Your apps → Web (`</>`)** → chiqqan qiymatlarni `src/firebase-config.js` ga yoz.
+5. **Realtime Database → Rules** → `database.rules.json` matnini qo'y → **Publish**.
+6. **Authentication → Settings → Authorized domains** → `behruzjon1554.github.io` ni qo'sh.
+
+`firebaseConfig` qiymatlari maxfiy emas, himoyani qoidalar beradi: har kim faqat o'z o'rnini, pozitsiyasini va natijasini yoza oladi, xonaga 4 kishidan ortiq kira olmaydi.
+
+Trafik: bir poygada (4 kishi, ~5 daqiqa) taxminan 6 MB. Bepul tarifdagi 10 GB/oy bilan oyiga ~1600 ta to'liq poyga.
+
+**Ovozli chat** WebRTC orqali to'g'ridan-to'g'ri o'yinchilar orasida ketadi. Ba'zi mobil operatorlar buni to'sadi; shunda `iceServers` ga TURN server qo'shish kerak bo'ladi.
+
+## 3. Boshqaruv
+
+| | Telefon | Kompyuter |
+|---|---|---|
+| Burilish | strelkalar / qiyshaytirish / ekrandagi rul (Sozlamalar) | ← → yoki A D |
+| Gaz, tormoz | GAZ, TORMOZ | ↑ ↓ yoki W S |
+| Qo'l tormozi | QO'L TORMOZ | Space |
+| Kamera (kokpit, kapot, orqa) | kamera tugmasi | C |
+| Yo'lga qaytarish | ↺ | R |
+
+Ko'rinishni burish: ekranni surish. Gamepad ham ishlaydi.
+
+## 4. Grafika rejimlari
+
+| | Past | O'rta | Yuqori |
+|---|---|---|---|
+| Aniqlik (qisqa tomon) | 1080 gacha | 1080 gacha | telefon 1080, kompyuter 1440 gacha |
+| Soya | mashina soyasi jonli, daraxtlarniki bake | 2 kaskad | 2 kaskad, kattaroq |
+| Yo'l chuqurchalari (parallax), ko'lmak | yo'q | bor | aniqroq |
+| Bloom, god rays, motion blur | yo'q | bor | aniqroq |
+| SSAO, issiq havo | yo'q | yo'q | bor |
+| Jonli orqa ko'zgu | yo'q | yo'q | kompyuterda |
+
+FPS tushsa o'yin avval o't/daraxt masofasini, keyin aniqlikni kamaytiradi. FPS ko'rsatkichi: Sozlamalar.
+
+## 5. Fayllar
+
+- `src/track.js` trassalar (segmentlar ro'yxati: `S` to'g'ri, `L`/`R` burilish), `src/physics.js` fizika, `src/ai.js` raqiblar
+- `src/world.js` dunyo, `src/materials.js` shaderlar, `src/post.js` post-effektlar
+- `src/net.js` Firebase, `src/voice.js` ovozli chat, `src/firebase-config.js` **sozlama**
+- `tools/` modellar va teksturalarni qayta yasash (Blender/bpy, KTX2, meshopt), effektlarni solishtirish
+
+## 6. Manbalar va litsenziyalar
+
+**Poly Haven, CC0** (<https://polyhaven.com/license>): `grass_path_3`, `forest_ground_04`, `forest_leaves_02`, `leafy_grass`, `rock_face_03`, `bark_brown_02`, `pine_bark` teksturalari; `kloofendal_48d_partly_cloudy_puresky` HDRI osmon.
+
+Mashina, salon, ekipaj, daraxt va o'simlik modellari, stikerlar: Lokdrift Studio uchun `tools/` skriptlari bilan yasalgan. Haqiqiy brend logotipi, nomi yoki davlat raqami ishlatilmagan.
+
+three.js (MIT), Firebase JS SDK (Apache-2.0), Basis Universal (Apache-2.0), meshoptimizer (MIT), Rubik shrifti (SIL OFL 1.1).

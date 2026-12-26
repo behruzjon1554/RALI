@@ -1,0 +1,111 @@
+// Trassa: segmentlardan markaziy chiziq, balandliklar, yer funksiyasi va shturman yozuvlari
+export function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+export { smooth, lerp };
+// 2D value-gradient shovqin
+function hash(ix, iz, s) { let h = Math.imul(ix, 374761393) + Math.imul(iz, 668265263) + Math.imul(s, 144269); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; }
+export function vnoise(x, z, s = 0) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
+  return lerp(lerp(hash(ix, iz, s), hash(ix + 1, iz, s), u), lerp(hash(ix, iz + 1, s), hash(ix + 1, iz + 1, s), u), v) * 2 - 1;
+}
+export function fbm(x, z, o, s) { let a = 1, r = 0, n = 0; for (let i = 0; i < o; i++) { r += a * vnoise(x, z, s + i); n += a; a *= .5; x = x * 2.03 + 11.3; z = z * 2.03 - 7.1; } return r / n; }
+
+const S = (len, o = {}) => ({ len, ang: 0, ...o });
+const R = (ang, r, o = {}) => ({ len: ang * Math.PI / 180 * r, ang, r, ...o });
+const L = (ang, r, o = {}) => ({ len: ang * Math.PI / 180 * r, ang: -ang, r, ...o });
+
+export const TRACKS = {
+  forest: {
+    id: 'forest', half: 4.4, seed: 11, heading: 0, treeDensity: 1, sunAz: 2.45,
+    segs: [S(150), R(38, 70), S(60), L(55, 45), S(40), R(72, 34), S(110, { jump: 60 }), L(40, 80), S(50), L(95, 22), S(45), R(48, 30), L(52, 30), R(50, 28), L(40, 34), S(120),
+      R(165, 13, { hp: 1 }), S(95), L(60, 40), S(130, { jump: 70 }), L(80, 26), S(55), R(45, 60), S(45), L(150, 14, { hp: 1 }), S(70), R(62, 24), L(58, 24), R(60, 26), S(180, { jump: 95 }), R(35, 110), S(60), R(88, 21), S(60), L(46, 48), S(220, { jump: 80 }), L(70, 36), S(50), R(110, 18), S(70), L(42, 65), S(150),
+      R(60, 90), S(90), R(75, 30), S(60), L(34, 60), S(320, { jump: 200 }), R(66, 26), S(45), L(48, 30), R(50, 30), L(46, 32), S(140, { jump: 80 }), L(92, 20), S(70), R(170, 13.5, { hp: 1 }), S(110), L(38, 75), S(60), R(58, 34), S(260, { jump: 150 }), L(64, 28), S(50), R(84, 24), S(80), L(55, 55), S(130, { jump: 60 }), L(100, 19), S(60), R(52, 32), L(52, 32), R(48, 36), S(240, { jump: 140 }), R(40, 90), S(70), L(78, 27), S(330), L(26, 140), S(150)],
+    natural: (x, z) => fbm(x / 210, z / 210, 4, 11) * 15 + fbm(x / 45, z / 45, 3, 40) * 1.7,
+    edge: (d, x, z) => smooth(70, 260, d) * (24 + 26 * fbm(x / 160, z / 160, 3, 77)),
+  },
+  mountain: {
+    id: 'mountain', half: 4.0, seed: 23, heading: 0, treeDensity: .72, sunAz: 3.35,
+    segs: [S(130), L(30, 60), R(30, 60), S(90), R(178, 13, { hp: 1 }), S(95), L(24, 60), R(24, 60), S(40), L(178, 12.5, { hp: 1 }), S(110, { jump: 60 }), R(35, 38), L(35, 38), S(35), R(178, 13, { hp: 1 }), S(60), L(42, 26), R(42, 26), S(70), L(176, 12, { hp: 1 }),
+      S(80), R(50, 30), L(74, 24), R(52, 28), S(90, { jump: 50 }), L(28, 80), S(70), R(95, 20), S(60), L(65, 26), S(45), R(172, 13, { hp: 1 }), S(120, { jump: 65 }), L(38, 55), R(44, 40), S(80), L(60, 24), R(38, 60), S(150, { jump: 80 }), L(82, 22), S(50), R(70, 30), S(210), L(30, 90), S(120),
+      L(62, 34), S(70), R(48, 26), L(52, 26), S(190, { jump: 110 }), L(168, 13, { hp: 1 }), S(110, { jump: 60 }), R(36, 60), S(80), L(44, 36), S(50), R(174, 13, { hp: 1 }), S(100), L(30, 70), R(56, 28), S(150, { jump: 85 }), R(64, 24), S(55), L(90, 20), S(80), R(46, 44), S(60), L(172, 12.5, { hp: 1 }), S(90), R(40, 48), L(40, 48), S(120, { jump: 60 }), R(96, 19), S(60), L(58, 30), S(260, { jump: 150 }), R(32, 90), S(150)],
+    natural: (x, z) => x * .33 + 26 * Math.sin(x / 260) * 0 + fbm(x / 230, z / 230, 4, 23) * 26 + fbm(x / 38, z / 38, 3, 51) * 2.4,
+    edge: (d, x, z) => smooth(90, 320, d) * 34 * fbm(x / 190, z / 190, 3, 99),
+  },
+};
+
+export const DS = 2;
+export function buildTrack(id) {
+  const T = TRACKS[id], half = T.half;
+  // 1) egrilik profili -> silliqlash -> integrallash
+  let total = 0; for (const s of T.segs) { s.s0 = total; total += s.len; s.s1 = total; }
+  const n = Math.floor(total / DS) + 1, k0 = new Float64Array(n), jumps = [];
+  for (const s of T.segs) {
+    if (s.ang) for (let i = Math.ceil(s.s0 / DS); i * DS < s.s1; i++) k0[i] = Math.sign(s.ang) / s.r;
+    if (s.jump) jumps.push(s.s0 + s.jump);
+  }
+  const gauss = (a, sig) => { const m = Math.ceil(sig * 3), o = new Float64Array(a.length); let W = []; for (let j = -m; j <= m; j++) W.push(Math.exp(-j * j / 2 / sig / sig)); for (let i = 0; i < a.length; i++) { let q = 0, w = 0; for (let j = -m; j <= m; j++) { const b = Math.min(a.length - 1, Math.max(0, i + j)); q += a[b] * W[j + m]; w += W[j + m]; } o[i] = q / w; } return o; };
+  const k = gauss(k0, 2.6), x = new Float64Array(n), z = new Float64Array(n), h = new Float64Array(n); h[0] = T.heading;
+  for (let i = 1; i < n; i++) { h[i] = h[i - 1] + (k[i - 1] + k[i]) * .5 * DS; const m = (h[i] + h[i - 1]) * .5; x[i] = x[i - 1] + Math.sin(m) * DS; z[i] = z[i - 1] - Math.cos(m) * DS; }  // yo'nalish: h=0 -> -Z
+  // 2) balandlik
+  const raw = new Float64Array(n); for (let i = 0; i < n; i++) raw[i] = T.natural(x[i], z[i]);
+  const y = gauss(raw, 11);
+  for (let i = 0; i < n; i++) { const e = Math.min(smooth(0, 60, i * DS - 20), smooth(0, 60, total - i * DS - 10)); y[i] = lerp(gaussFlat(y, i, n), y[i], e); }
+  function gaussFlat(a, i) { return i * DS < 90 ? a[10] : a[n - 12]; }
+  { const g = .20 * DS, a = Float64Array.from(y), b = Float64Array.from(y); for (let i = 1; i < n; i++) a[i] = Math.max(a[i - 1] - g, Math.min(a[i - 1] + g, a[i])); for (let i = n - 2; i >= 0; i--) b[i] = Math.max(b[i + 1] - g, Math.min(b[i + 1] + g, b[i])); for (let i = 0; i < n; i++) y[i] = (a[i] + b[i]) / 2; }   // nishablik chegarasi
+  const y2 = gauss(y, 6); y.set(y2);
+  for (const j of jumps) for (let i = 0; i < n; i++) { const d = i * DS - j; if (d > -20 && d < 11) y[i] += d < 0 ? 1.25 * smooth(-20, 1, d) ** 1.25 : 1.25 * (1 - smooth(0, 11, d)); }
+  const bank = gauss(k0.map(v => Math.max(-.075, Math.min(.075, -v * 2.1))), 4);
+
+  // 3) qidiruv panjarasi
+  const C = 16, grid = new Map(), key = (a, b) => (a + 4096) * 8192 + b + 4096;
+  for (let i = 0; i < n; i++) { const q = key(Math.floor(x[i] / C), Math.floor(z[i] / C)); let l = grid.get(q); if (!l) grid.set(q, l = []); l.push(i); }
+  const REACH = 32, res = { d: 1e9, lat: 0, s: 0, i: 0, h: 0, idw: 0, on: false };
+  function nearest(px, pz, reach = REACH, hint = -1, win = 40) {
+    let best = 1e18, bi = -1, sw = 0, sh = 0; const r = Math.ceil(reach / C), cx = Math.floor(px / C), cz = Math.floor(pz / C), R2 = reach * reach;
+    for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) {
+      const l = grid.get(key(cx + a, cz + b)); if (!l) continue;
+      for (const i of l) { const dx = px - x[i], dz = pz - z[i], d2 = dx * dx + dz * dz; if (d2 > R2) continue; const w = 1 / ((d2 + 3) * (d2 + 3)); sw += w; sh += w * y[i]; if (hint >= 0 && Math.abs(i - hint) > win) continue; if (d2 < best) { best = d2; bi = i; } }
+    }
+    if (bi < 0) { res.i = -1; res.d = 1e9; return res; }
+    const sx = Math.sin(h[bi]), cz2 = -Math.cos(h[bi]), dx = px - x[bi], dz = pz - z[bi]; let al = dx * sx + dz * cz2; al = Math.max(-DS, Math.min(DS, al));
+    const lat = dx * -cz2 + dz * sx;     // o'ngga musbat
+    const f = bi + al / DS, i0 = Math.max(0, Math.min(n - 2, Math.floor(f))), t = f - i0;
+    res.i = bi; res.s = f * DS; res.lat = lat; res.d = Math.max(Math.abs(lat), Math.sqrt(Math.max(0, best - al * al))); res.h = lerp(y[i0], y[i0 + 1], t) + lerp(bank[i0], bank[i0 + 1], t) * -lat; res.idw = sh / sw; return res;
+  }
+  // Yer balandligi. d - yo'l markazigacha masofa
+  const rn = T.seed;
+  function ground(px, pz, out) {
+    const q = nearest(px, pz); let nat = T.natural(px, pz), hh;
+    if (q.i < 0) hh = nat + (out && out.far !== undefined ? T.edge(out.far, px, pz) : 0);
+    else {
+      const d = q.d, near = q.h, e = smooth(half + 2, half + 9, d), base = lerp(near, q.idw, e);
+      const ditch = -.30 * smooth(half + .5, half + 1.7, d) * (1 - smooth(half + 2.2, half + 4, d));
+      const rough = smooth(half - .5, half + 2, d) * vnoise(px / 2.3, pz / 2.3, rn) * .09, crown = -.05 * Math.min(1, (d / half) ** 2), rut = -.05 * Math.exp(-((Math.abs(q.lat) - .95) ** 2) / .10) * (d < half ? 1 : 0);
+      hh = lerp(base, nat, smooth(half + 4, REACH - 1, d)) + ditch + rough + crown + rut + (d < half ? vnoise(px / 5, pz / 5, rn + 3) * .035 : 0);
+    }
+    if (out) { out.d = q.i < 0 ? 1e3 : q.d; out.lat = q.lat; out.s = q.s; out.i = q.i; out.h = hh; }
+    return hh;
+  }
+  const o1 = {};
+  function surface(px, pz, out) { // fizika uchun: balandlik + normal
+    const e = .35, a = ground(px, pz, out), b = ground(px + e, pz), c = ground(px, pz + e); let nx = (a - b) / e, nz = (a - c) / e; const l = 1 / Math.hypot(nx, 1, nz); out.nx = nx * l; out.ny = l; out.nz = nz * l; out.h = a; return out;
+  }
+  // 4) shturman yozuvlari
+  const notes = [];
+  for (const s of T.segs) {
+    if (s.ang) {
+      const a = Math.abs(s.ang), dir = s.ang > 0 ? 'R' : 'L'; let g = s.r < 17 ? 1 : s.r < 25 ? 2 : s.r < 35 ? 3 : s.r < 50 ? 4 : s.r < 85 ? 5 : 6; if (a < 32 && g < 5) g++;
+      notes.push({ s: s.s0, e: s.s1, dir, g, hp: !!s.hp, r: s.r, long: a > 85 && !s.hp });
+    } else if (s.jump) notes.push({ s: s.s0 + s.jump - 12, e: s.s0 + s.jump + 10, jump: true });
+  }
+  notes.sort((a, b) => a.s - b.s);
+  for (let i = 0; i < notes.length; i++) { const a = notes[i], b = notes[i + 1]; a.next = b && !b.jump && !a.jump && b.s - a.e < 22 ? b : null; a.gap = b ? b.s - a.e : total - a.e; }
+  const start = 24, finish = Math.floor(total - 62), checks = []; const nc = 5; for (let i = 1; i < nc; i++) { let c = Math.round(start + (finish - start) * i / nc); for (let q = 0; q < 60 && Math.abs(k[Math.floor(c / DS)]) > .004; q++) c += 2; checks.push(c); }
+  let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9; for (let i = 0; i < n; i++) { minx = Math.min(minx, x[i]); maxx = Math.max(maxx, x[i]); minz = Math.min(minz, z[i]); maxz = Math.max(maxz, z[i]); }
+  // AI tezlik profili
+  const v = new Float64Array(n); for (let i = 0; i < n; i++) v[i] = Math.min(50, Math.sqrt(7.5 / Math.max(1e-4, Math.abs(k[i])))); for (const j of jumps) for (let i = Math.floor((j - 16) / DS); i < j / DS; i++) v[i] = Math.min(v[i], 27);
+  for (let i = n - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * 4.6 * DS));
+  const at = (s, lat = 0, o = {}) => { const f = Math.max(0, Math.min(n - 1.001, s / DS)), i = Math.floor(f), t = f - i, hd = lerp(h[i], h[i + 1], t); o.x = lerp(x[i], x[i + 1], t) + Math.cos(hd) * lat; o.z = lerp(z[i], z[i + 1], t) + Math.sin(hd) * lat; o.h = hd; o.k = k[i]; o.i = i; o.y = ground(o.x, o.z); return o; };
+  return { id, T, half, n, total, x, y, z, h, k, bank, v, jumps, notes, start, finish, checks, nearest, ground, surface, at, bounds: { minx, maxx, minz, maxz }, REACH };
+}

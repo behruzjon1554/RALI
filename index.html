@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Ralli · Lokdrift Studio</title>
+<meta name="claude:search" content="3D rally racing game for phone and computer. Drive a red hatchback on long gravel forest and mountain stages while a helmeted co-driver calls pace notes. Cockpit, hood and chase cameras, drifting, jumps, computer rivals, time trial and leaderboard. Interface in Uzbek, Russian and English.">
+<meta name="description" content="Brauzerda o'ynaladigan 3D ralli: shturman, drift, onlayn poyga va ovozli chat.">
+<meta name="theme-color" content="#14181a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Ralli · Lokdrift Studio"><meta property="og:description" content="Shturman gapiradi. Sen haydaysan."><meta property="og:image" content="docs/cover.jpg">
+<link rel="icon" href="assets/icon.svg"><link rel="apple-touch-icon" href="assets/icon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="assets/fonts/rubik-latin-900-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/jsm/"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="hTop"><canvas id="hMap" width="360" height="360"></canvas><div id="hInfo"><div id="hPos"><b></b><i></i></div><div id="hTime">0:00.00</div><div id="hSplit"></div></div></div>
+  <div id="hBar"><span id="hDots"></span></div>
+  <div id="hNote" aria-live="polite"></div><div id="hCount"></div><div id="hWrong"></div><div id="hToast"></div>
+  <div id="hSpeed"><svg viewBox="0 0 120 120" aria-hidden="true"><path id="hArcB" d="M24 96A51 51 0 1 1 96 96"/><path id="hArc" d="M24 96A51 51 0 1 1 96 96"/></svg><b id="hKmh">0</b><small>km/h</small><i id="hGear">1</i></div>
+  <div id="hBtns"><button id="bCam" class="ib"></button><button id="bReset" class="ib"></button><button id="bMic" class="ib" hidden></button><button id="bPause" class="ib"></button></div>
+  <div id="hVoice"></div>
+</div>
+<div id="touch" hidden>
+  <div id="tArrows" data-d="0"><span></span><span></span></div>
+  <div id="tWheel" hidden><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="86"/><path d="M20 92h54M126 92h54M100 128v56"/><circle cx="100" cy="100" r="27" class="h"/><path d="M92 14h16" class="m"/></svg></div>
+  <button id="tHand"></button><button id="tBrake"></button><button id="tGas"></button>
+</div>
+<main id="ui"></main>
+<div id="load"><div><h1>RALLI</h1><p id="loadT"></p><div id="loadB"><i></i></div></div></div>
+<div id="fps" hidden></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

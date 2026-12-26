@@ -1,0 +1,85 @@
+// Avtomobil fizikasi: 4 g'ildirak osmasi, ishqalanish aylanasi, drift, sakrash, to'qnashuv. three'siz - node'da ham sinaladi
+const G = 9.81, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+export const GEARS = [44, 74, 108, 146, 182, 214];       // har uzatmaning eng yuqori tezligi, km/soat
+export const CAR = { mass: 1020, Ix: 1250, Iy: 1180, Iz: 460, power: 97000, fmax: 5300, drag: .436, roll: 175, hx: .70, hz: 1.19, R: .30, top: .60, rest: .36, kS: 30000, cS: 2700, maxSteer: .62 };
+const slipCurve = a => { a = Math.abs(a); return a < .17 ? Math.sin(a / .17 * Math.PI / 2) : Math.max(.80, 1 - (a - .17) * .42); };
+const o = {};
+export class Vehicle {
+  constructor(track) {
+    this.track = track; this.p = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.v = [0, 0, 0]; this.w = [0, 0, 0];
+    this.steer = 0; this.throttle = 0; this.brake = 0; this.hand = 0; this.inSteer = 0;
+    this.gear = 1; this.rpm = 900; this.shift = 0; this.speed = 0; this.vf = 0; this.vr = 0; this.air = 0; this.impact = 0; this.impactAcc = 0; this.landing = 0; this.surf = { d: 0, lat: 0, s: 0, i: 0 }; this.offroad = 0; this.power = 1; this.grip = 1; this.upside = 0; this.colliders = null;
+    this.wheels = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => ({ sx, sz, comp: 0, y: 0, spin: 0, om: 0, fz: 0, slip: 0, contact: false, d: 0, gx: 0, gy: 0, gz: 0 }));
+    this.R = new Float64Array(9); this.rot();
+  }
+  rot() { const [x, y, z, w] = this.q, R = this.R; R[0] = 1 - 2 * (y * y + z * z); R[1] = 2 * (x * y - z * w); R[2] = 2 * (x * z + y * w); R[3] = 2 * (x * y + z * w); R[4] = 1 - 2 * (x * x + z * z); R[5] = 2 * (y * z - x * w); R[6] = 2 * (x * z - y * w); R[7] = 2 * (y * z + x * w); R[8] = 1 - 2 * (x * x + y * y); }
+  place(x, y, z, h) { this.p = [x, y + .06, z]; const n = this.track.surface(x, z, {}); // yo'nalish + yer normali
+    const f = [Math.sin(h), 0, -Math.cos(h)], u = [n.nx, n.ny, n.nz]; const d = f[0] * u[0] + f[2] * u[2]; for (let i = 0; i < 3; i++) f[i] -= u[i] * d; const l = Math.hypot(...f); for (let i = 0; i < 3; i++) f[i] /= l; const b = [-f[0], -f[1], -f[2]], r = [u[1] * b[2] - u[2] * b[1], u[2] * b[0] - u[0] * b[2], u[0] * b[1] - u[1] * b[0]];
+    const m = [r[0], u[0], b[0], r[1], u[1], b[1], r[2], u[2], b[2]], t = m[0] + m[4] + m[8]; let q; if (t > 0) { const s = Math.sqrt(t + 1) * 2; q = [(m[7] - m[5]) / s, (m[2] - m[6]) / s, (m[3] - m[1]) / s, s / 4]; } else if (m[4] > m[0] && m[4] > m[8]) { const s = Math.sqrt(1 + m[4] - m[0] - m[8]) * 2; q = [(m[1] + m[3]) / s, s / 4, (m[5] + m[7]) / s, (m[2] - m[6]) / s]; } else { const s = Math.sqrt(1 + m[0] - m[4] - m[8]) * 2; q = [s / 4, (m[1] + m[3]) / s, (m[2] + m[6]) / s, (m[7] - m[5]) / s]; }
+    this.q = q; this.v = [0, 0, 0]; this.w = [0, 0, 0]; this.gear = 1; this.rot(); this.upside = 0; }
+  addImpulse(jx, jy, jz, rx, ry, rz) { const m = CAR.mass; this.v[0] += jx / m; this.v[1] += jy / m; this.v[2] += jz / m; this.torque(ry * jz - rz * jy, rz * jx - rx * jz, rx * jy - ry * jx, 1); }
+  torque(tx, ty, tz, dt) { const R = this.R, a = (R[0] * tx + R[3] * ty + R[6] * tz) / CAR.Ix * dt, b = (R[1] * tx + R[4] * ty + R[7] * tz) / CAR.Iy * dt, c = (R[2] * tx + R[5] * ty + R[8] * tz) / CAR.Iz * dt; this.w[0] += R[0] * a + R[1] * b + R[2] * c; this.w[1] += R[3] * a + R[4] * b + R[5] * c; this.w[2] += R[6] * a + R[7] * b + R[8] * c; }
+  step(dt) {
+    const { p, v, w, R, wheels } = this, T = this.track, C = CAR, m = C.mass;
+    const f = [-R[2], -R[5], -R[8]], r = [R[0], R[3], R[6]], u = [R[1], R[4], R[7]];
+    const vf = v[0] * f[0] + v[1] * f[1] + v[2] * f[2], vr = v[0] * r[0] + v[1] * r[1] + v[2] * r[2], sp = Math.hypot(v[0], v[1], v[2]); this.vf = vf; this.vr = vr; this.speed = sp;
+    // rul: tezlikka qarab cheklov + sirpanishga qarshi yordam
+    const beta = vf > 3 ? Math.atan2(vr, vf) : 0, lim = C.maxSteer / (1 + Math.max(0, vf - 5) * .030), target = clamp(this.inSteer * lim + clamp(beta * .70, -.42, .42) * clamp((vf - 4) / 6, 0, 1), -C.maxSteer, C.maxSteer); this.steer += clamp(target - this.steer, -7.5 * dt, 7.5 * dt);
+    // uzatma / dvigatel
+    const kmh = Math.abs(vf) * 3.6; if (this.shift > 0) this.shift -= dt; else if (vf > 0) { if (this.gear < 6 && kmh > GEARS[this.gear - 1] * .955) { this.gear++; this.shift = .20; } else if (this.gear > 1 && kmh < GEARS[this.gear - 2] * .70) { this.gear--; this.shift = .10; } } else this.gear = 1;
+    const rt = 950 + 6100 * clamp(kmh / GEARS[this.gear - 1], 0, 1.05); let spin = 0;
+    let rev = this.brake > .1 && vf < 1.0 && this.throttle < .1, drive = 0;
+    if (rev) drive = vf > -9 ? -3600 * this.brake : 0; else if (this.shift <= 0) drive = this.throttle * Math.min(C.fmax * (1 - .10 * this.gear + .10), C.power / Math.max(vf, 6)) * this.power;
+    if (this.throttle < .05 && !rev) drive -= clamp(vf, -1, 1) * 420;
+    const brk = rev ? 0 : this.brake * 9800; let nC = 0, off = 0, slipSum = 0; const F = [0, -m * G, 0];
+    let tx = 0, ty = 0, tz = 0; this.maxd = 0;
+    for (let i = 0; i < 4; i++) {
+      const wh = wheels[i], lx = wh.sx * C.hx, ly = C.top, lz = wh.sz * C.hz, rx = R[0] * lx + R[1] * ly + R[2] * lz, ry = R[3] * lx + R[4] * ly + R[5] * lz, rz = R[6] * lx + R[7] * ly + R[8] * lz, hx = p[0] + rx, hy = p[1] + ry, hz = p[2] + rz;
+      T.surface(hx, hz, o); const up = Math.max(.25, u[1]), dist = (hy - o.h) * o.ny / Math.max(.3, u[0] * o.nx + u[1] * o.ny + u[2] * o.nz), L = C.rest + C.R, comp = L - dist; wh.d = o.d; this.maxd = Math.max(this.maxd, o.d);
+      const cvel = clamp((comp - wh.comp) / dt, -6, 6); wh.comp = comp; wh.gx = hx - u[0] * Math.min(dist, L); wh.gy = hy - u[1] * Math.min(dist, L); wh.gz = hz - u[2] * Math.min(dist, L);
+      wh.y = clamp(C.top - C.rest + Math.max(comp, -.02), .10, .50); // ko'rinish: g'ildirak markazi balandligi
+      if (comp <= 0 || u[1] < .1) { wh.contact = false; wh.fz = 0; wh.slip = 0; wh.om += (this.throttle * 60 - wh.om) * dt; wh.spin += wh.om * dt; continue; }
+      let fz = C.kS * comp + C.cS * cvel + (comp > .20 ? (comp - .20) * 130000 : 0); fz = clamp(fz, 0, 26000); wh.contact = true; wh.fz = fz; nC++;
+      const road = clamp((T.half + .9 - o.d) / 1.2, 0, 1), mu = (.76 + .40 * road) * this.grip; off += (1 - road) / 4;
+      const cx = wh.gx - p[0], cy = wh.gy - p[1], cz = wh.gz - p[2]; const ax = v[0] + w[1] * cz - w[2] * cy, ay = v[1] + w[2] * cx - w[0] * cz, az = v[2] + w[0] * cy - w[1] * cx;
+      const st = wh.sz < 0 ? this.steer : 0, cs = Math.cos(st), sn = Math.sin(st); let dx = f[0] * cs + r[0] * sn, dy = f[1] * cs + r[1] * sn, dz = f[2] * cs + r[2] * sn; let dn = dx * o.nx + dy * o.ny + dz * o.nz; dx -= o.nx * dn; dy -= o.ny * dn; dz -= o.nz * dn; let l = 1 / Math.hypot(dx, dy, dz); dx *= l; dy *= l; dz *= l;
+      const sx = dy * o.nz - dz * o.ny, sy = dz * o.nx - dx * o.nz, sz = dx * o.ny - dy * o.nx;    // yon yo'nalish (o'ng)
+      const vl = ax * dx + ay * dy + az * dz, vs = ax * sx + ay * sy + az * sz, cap = Math.max(1, mu * fz * 1.02); const rear = wh.sz > 0;
+      let fx = drive * (rear ? .29 : .21) - Math.sign(vl) * Math.min(brk * (rear ? .19 : .31), Math.abs(vl) * m / 4 / dt) - vl * (1 - road) * 16 - Math.sign(vl) * Math.min(C.roll / 4 * (1 + 2.6 * (1 - road)), Math.abs(vl) * m / 4 / dt), fy; const locked = this.hand > .5 && rear; let sl = 0;
+      if (locked) { const s = Math.hypot(vl, vs) + .3; const q = Math.min(cap * .74, s * m / 4 / dt * .5); fx = -vl / s * q; fy = -vs / s * q; sl = clamp(s / 8, 0, 1); }
+      else { const over = Math.abs(fx) / cap; if (over > 1) { fx = Math.sign(fx) * cap * .92; sl = clamp((over - 1) * 1.5, .25, 1); } const al = Math.atan2(vs, Math.abs(vl) + 1.0), av = Math.sqrt(Math.max(.16, 1 - (fx / cap) ** 2 * .82)); fy = -Math.sign(vs) * Math.min(cap * slipCurve(al) * av * (rear ? 1.02 : 1.05), Math.abs(vs) * m / 4 / dt * .6); sl = Math.max(sl, clamp((Math.abs(al) - .12) * 2.6 * clamp(sp / 6, 0, 1), 0, 1)); }
+      wh.slip = sl; slipSum += sl; const tw = locked ? 0 : vl / C.R * (1 + (sl > .3 && this.throttle > .3 && sp < 20 ? sl * .6 : 0)); wh.om += (tw - wh.om) * Math.min(1, dt * 25); wh.spin += wh.om * dt;
+      const Fx = o.nx * fz + dx * fx + sx * fy, Fy = o.ny * fz + dy * fx + sy * fy, Fz = o.nz * fz + dz * fx + sz * fy; F[0] += Fx; F[1] += Fy; F[2] += Fz;
+      const Tx = dx * fx + sx * fy, Ty = dy * fx + sy * fy, Tz = dz * fx + sz * fy, hF = .42;    // ag'darilishni yumshatish: yelka qisqartirilgan
+      const qx = cx - u[0] * -(1 - hF) * .0, by = cy + (1 - hF) * .55; tx += cy * o.nz * fz - cz * o.ny * fz + by * Tz - cz * Ty; ty += cz * o.nx * fz - cx * o.nz * fz + cz * Tx - cx * Tz; tz += cx * o.ny * fz - cy * o.nx * fz + cx * Ty - by * Tx;
+    }
+    T.nearest(p[0], p[2]); const nr = T.nearest(p[0], p[2], 48, this.surf.i > 0 ? this.surf.i : -1, 60); this.surf.d = nr.d; this.surf.lat = nr.lat; this.surf.s = nr.s; if (nr.i >= 0) this.surf.i = nr.i; this.offroad = off; this.slip = slipSum / 4;
+    // og'irlik markazi balandligi ~.45: kuzov nuqtalari yerga tegsa
+    const cg = .42; tx += 0;
+    for (let i = 0; i < 6; i++) { const lx = (i % 2 ? 1 : -1) * .72, lz = [-1.7, 0, 1.7][i >> 1], top = u[1] < .5, ly = top ? 1.38 : .20, rx = R[0] * lx + R[1] * ly + R[2] * lz, ry = R[3] * lx + R[4] * ly + R[5] * lz, rz = R[6] * lx + R[7] * ly + R[8] * lz, g = T.ground(p[0] + rx, p[2] + rz), pen = g - (p[1] + ry); if (pen > 0) { const vy = v[1] + w[2] * rx - w[0] * rz, N = clamp(pen * 60000 - vy * 4000, 0, 40000), vx = v[0] + w[1] * rz - w[2] * ry, vz = v[2] + w[0] * ry - w[1] * rx, s = Math.hypot(vx, vz) + .5; F[0] -= vx / s * N * .4; F[1] += N; F[2] -= vz / s * N * .4; tx += ry * (-vz / s * N * .4) - rz * N; ty += rz * (-vx / s * N * .4) - rx * (-vz / s * N * .4); tz += rx * N - ry * (-vx / s * N * .4); if (N > 14000) this.impactAcc = Math.max(this.impactAcc, N / 60000); } }
+    // aerodinamika
+    const dr = C.drag * sp; F[0] -= dr * v[0]; F[1] -= dr * v[1] + sp * sp * .35; F[2] -= dr * v[2];
+    if (nC === 0) { this.air += dt; tx -= w[0] * 900; tz -= w[2] * 900; const lx = u[2] * 0 - 0; tx += -(-u[2]) * -900 * 0; } else { if (this.air > .22) this.landing = Math.min(1, this.air * .8); this.air = 0; }
+    this.nC = nC;
+    // yo'nalish bo'yicha barqarorlik
+    if (nC) { const yr = w[0] * u[0] + w[1] * u[1] + w[2] * u[2], hb = this.hand > .5, lim = (hb ? 2.9 : 13.8 / Math.max(vf, 5)), want = -clamp(Math.max(vf, 0) * Math.tan(this.steer) / 2.38, -lim, lim), over = clamp((Math.abs(beta) - (hb ? 1.0 : .48)) * 2.2, 0, 1) * Math.sign(beta), k = (hb ? 1.8 : 9) * clamp(sp / 5, 0, 1) * nC / 4, ty2 = C.Iy * ((want - yr) * k - over * 7 * (hb ? .5 : 1)); tx += u[0] * ty2; ty += u[1] * ty2; tz += u[2] * ty2; }
+    for (let i = 0; i < 3; i++) v[i] += F[i] / m * dt; this.torque(tx, ty, tz, dt); const damp = 1 - (nC ? 1.0 : .25) * dt; const wy = w[1]; w[0] *= damp - .8 * dt; w[2] *= damp - .8 * dt; w[1] = wy * (1 - .35 * dt); for (let i = 0; i < 3; i++) w[i] = clamp(w[i], -6, 6);
+    p[0] += v[0] * dt; p[1] += v[1] * dt; p[2] += v[2] * dt; const [qx, qy, qz, qw] = this.q, hx = w[0] * dt / 2, hy = w[1] * dt / 2, hz = w[2] * dt / 2; const q = [qx + hx * qw + hy * qz - hz * qy, qy + hy * qw + hz * qx - hx * qz, qz + hz * qw + hx * qy - hy * qx, qw - hx * qx - hy * qy - hz * qz], l = 1 / Math.hypot(...q); this.q = q.map(a => a * l); this.rot();
+    if (this.colliders) this.collide(); this.upside = this.R[4] < .3 && sp < 3 ? this.upside + dt : 0;
+    // aylanishlar (rpm)
+    const wheelspin = slipSum > 1.4 && this.throttle > .5 && sp < 14; const want = this.shift > 0 ? rt * .8 : Math.max(this.throttle > .1 && kmh < 14 ? 3400 * this.throttle : 950, wheelspin ? Math.min(6900, rt * 1.35 + 900) : rt); this.rpm += (Math.min(7100, want) - this.rpm) * Math.min(1, dt * 11);
+    if (this.impactAcc > 0) { this.impact = Math.max(this.impact, this.impactAcc); this.impactAcc = 0; }
+  }
+  hitCircle(cx, cz, rad, rest = .22, vx0 = 0, vz0 = 0, mshare = 1) { // XZ tekislikda quti-aylana
+    const { p, R, v, w } = this, dx = cx - p[0], dz = cz - p[2]; if (dx * dx + dz * dz > (2.1 + rad) ** 2) return 0; let rx = R[0], rz = R[6], l = 1 / Math.hypot(rx, rz); rx *= l; rz *= l; let bx = -rz, bz = rx; // orqa yo'nalish ~ +Z lokal
+    if (bx * R[2] + bz * R[8] < 0) { bx = -bx; bz = -bz; } const lx = dx * rx + dz * rz, lz = dx * bx + dz * bz, qx = clamp(lx, -.80, .80), qz = clamp(lz, -1.80, 1.80); let ex = lx - qx, ez = lz - qz, d = Math.hypot(ex, ez), pen; if (d > rad) return 0;
+    if (d < 1e-4) { const a = .8 - Math.abs(lx), b = 1.8 - Math.abs(lz); if (a < b) { ex = Math.sign(lx); ez = 0; pen = a + rad; } else { ex = 0; ez = Math.sign(lz); pen = b + rad; } } else { ex /= d; ez /= d; pen = rad - d; }
+    const nx = -(ex * rx + ez * bx), nz = -(ex * rz + ez * bz), cxw = qx * rx + qz * bx, czw = qx * rz + qz * bz; p[0] += nx * pen * mshare; p[2] += nz * pen * mshare; const vx = v[0] + w[1] * czw - vx0, vz = v[2] - w[1] * cxw - vz0, vn = vx * nx + vz * nz; if (vn >= 0) return 0;
+    const rn = czw * nx - cxw * nz, im = 1 / CAR.mass + rn * rn / CAR.Iy, j = -(1 + rest) * vn / im * mshare, tx = vx - vn * nx, tz = vz - vn * nz, tl = Math.hypot(tx, tz) + 1e-6, jf = Math.min(.35 * j, tl * CAR.mass * .3); this.addImpulse(nx * j - tx / tl * jf, Math.min(-vn, 6) * 40, nz * j - tz / tl * jf, cxw * .8, 0, czw * .8); const s = Math.min(1, -vn / 13); this.impactAcc = Math.max(this.impactAcc, s); return s;
+  }
+  collide() { const { grid, C } = this.colliders, a = Math.floor(this.p[0] / C), b = Math.floor(this.p[2] / C); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = grid.get((a + i + 4096) * 8192 + b + j + 4096); if (l) for (const c of l) if (Math.abs(c[3] - this.p[1]) < 3.4) this.hitCircle(c[0], c[1], c[2]); } }
+}
+export function makeColliders(list) { const C = 8, grid = new Map(); for (const c of list) { const k = (Math.floor(c[0] / C) + 4096) * 8192 + Math.floor(c[1] / C) + 4096; let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(c); } return { C, grid }; }
+export function collideCars(a, b, bKinematic) { // b: Vehicle yoki {p,R,v}
+  if (Math.abs(a.p[1] - b.p[1]) > 1.5) return 0; let m = 0; const share = bKinematic ? 1 : .5; for (const z of [-1.05, 0, 1.05]) { const bx = b.p[0] + b.R[2] * z, bz = b.p[2] + b.R[8] * z; m = Math.max(m, a.hitCircle(bx, bz, .78, .12, b.v[0], b.v[2], share)); if (!bKinematic) { const ax = a.p[0] + a.R[2] * z, az = a.p[2] + a.R[8] * z; m = Math.max(m, b.hitCircle(ax, az, .78, .12, a.v[0], a.v[2], share)); } } return m;
+}

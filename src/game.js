@@ -1,0 +1,108 @@
+import * as THREE from 'three';
+import { buildTrack } from './track.js';
+import { World } from './world.js';
+import { Vehicle, collideCars } from './physics.js';
+import { Driver } from './ai.js';
+import { CarView, COLORS } from './car.js';
+import { Particles } from './particles.js';
+import { Post } from './post.js';
+import { U } from './materials.js';
+import { SEND_HZ } from './firebase-config.js';
+import { settings, save, times, params } from './settings.js';
+import { t } from './i18n.js';
+const DT = 1 / 120, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v));
+const trackCache = {};
+export class Game {
+  constructor(renderer, assets, q, input, sound, ui) { Object.assign(this, { r: renderer, a: assets, q, input, sound, ui }); this.cam = new THREE.PerspectiveCamera(62, 1, .07, 4200); this.state = 'none'; this.time = 0; this.cars = []; this.post = q.post ? new Post(renderer, q) : null; this.scale = 1; this.ft = 16; this.acc = 0; this.shake = 0; this.cl = V3(); this.heat = [0, 1, 2].map(() => new THREE.Vector4()); this.tmp = V3(); this.fps = 0; this.lens = 0; this.frame = 0; this.info = { calls: 0, tris: 0 }; }
+  async load(id, onp) {
+    if (this.world && this.trackId === id && this.builtLang === settings.lang) return; this.clearCars(); this.world?.dispose(); this.world = null; const T = this.track = trackCache[id] || (trackCache[id] = buildTrack(id)); this.trackId = id; this.builtLang = settings.lang; const w = new World(this.r, this.a, this.q); await w.build(T, { start: t('start'), finish: t('finish') }, onp); this.world = w; this.parts = new Particles(w.scene, this.a.tex.puff, this.q.parts);
+    // shaderlarni oldindan kompilyatsiya: poygada qotib qolmasin
+    this.addCar({ color: COLORS[settings.color], me: true, slot: 0, name: '' }); this.addCar({ color: COLORS[1], slot: 1, name: '' }); this.gridUp(); this.cam.position.set(0, 0, 0); this.placeCam(0, true); w.updateVeg(this.cam, true); try { await this.r.compileAsync(w.scene, this.cam); } catch { } this.render(0); this.clearCars();
+  }
+  addCar(o) { const view = new CarView(this.a, o.color, this.q, !!o.me); this.world.scene.add(view.root); const car = { ...o, view, v: new Vehicle(this.track), prev: { p: [0, 0, 0], q: [0, 0, 0, 1] }, fin: null, prog: 0, off: 0, cp: 0, net: { p: [0, 0, 0], q: [0, 0, 0, 1], v: [0, 0, 0], steer: 0, rpm: 900, s: 0, slip: 0, brake: 0 }, spin: [0, 0, 0, 0] }; if (!o.remote) car.v.colliders = this.world.colliders; this.cars.push(car); if (o.me) this.me = car; return car; }
+  removeCar(c) { this.world?.scene.remove(c.view.root); c.view.dispose(); this.cars = this.cars.filter(x => x !== c); }
+  clearCars() { for (const c of [...this.cars]) this.removeCar(c); this.me = null; }
+  gridUp() { for (const c of this.cars) { const s = this.track.start + 1.2 - (c.slot >> 1) * 6.5, a = this.track.at(s, (c.slot % 2 ? 1 : -1) * (this.cars.length > 1 ? 1.95 : 0)); c.v.place(a.x, a.y, a.z, a.h); c.v.surf.i = a.i; c.v.surf.s = s; for (let i = 0; i < 90; i++) { c.v.throttle = 0; c.v.brake = 0; c.v.step(DT); c.v.v[0] *= .9; c.v.v[2] *= .9; } this.snapPrev(c); if (c.ai) c.ai.stuck = 0; } }
+  snapPrev(c) { c.prev.p = [...c.v.p]; c.prev.q = [...c.v.q]; }
+  // mode: 'solo' | 'ai' | 'net'
+  start(mode, room) {
+    this.clearCars(); this.mode = mode; this.room = room; const f = COLORS; this.lens = 0;
+    if (mode === 'net') { const P = room.players; for (let i = 0; i < 4; i++) { const p = P[i]; if (p) this.addCar({ slot: i, color: f[i], name: p.name, uid: p.uid, me: i === room.slot, remote: i !== room.slot }); else this.addBot(i, room.isHost ? 'own' : 'remote'); } } else { this.addCar({ slot: mode === 'solo' ? 0 : 2, color: f[settings.color], name: settings.name || t('you'), me: true }); if (mode === 'ai') [0, 1, 3].forEach(i => this.addBot(i, 'own')); }
+    this.gridUp(); this.clock = -3.6; this.beeped = 4; this.startAt = null; this.state = 'grid'; if (mode !== 'net') this.state = 'count'; this.note = 0; this.said = -1; this.noteBad = false; this.goodCd = 0; this.badCd = 0; this.offT = 0; this.wrongT = 0; this.straightAt = -1; this.slowCd = 0; this.result = null; this.splits = []; this.best = times.get(this.trackId)[0]; this.sendT = 0; this.acc = 0; this.paused = false; this.cut = true; this.ended = false; this.me.v.gear = 1; this.input.steer = 0;
+  }
+  addBot(slot, kind) { const nm = ['Botir', 'Sardor', 'Lola', 'Jasur'][slot]; const free = COLORS.filter((c, i) => this.mode === 'net' ? i === slot : i !== settings.color); const c = this.addCar({ slot, color: this.mode === 'net' ? COLORS[slot] : free[slot % free.length], name: nm, bot: true, remote: kind === 'remote' }); if (kind === 'own') this.makeAI(c); return c; }
+  makeAI(c) { c.remote = false; c.v.colliders = this.world.colliders; const sk = [.93, .885, .84, .90][c.slot]; c.ai = new Driver(c.v, sk, (c.slot % 2 ? 1 : -1) * .8, c.slot + 1); }
+  playerLeft(slot) { const c = this.cars.find(x => x.slot === slot); if (c && !c.me && c.fin == null) { c.left = true; this.removeCar(c); } } // chiqib ketgan mashina olib tashlanadi
+  takeBots() { for (const c of this.cars) if (c.bot && c.remote && this.room?.isHost) { const n = c.net; c.v.p = [...n.p]; c.v.q = [...n.q]; c.v.v = [...n.v]; c.v.rot(); c.v.surf.i = Math.max(0, n.s / 2 | 0); this.makeAI(c); } }
+  go(at) { this.startAt = at; this.state = 'count'; }
+  reset(c = this.me) { const T = this.track, s = cl(c.v.surf.s - 3, T.start - 10, T.finish + 20), a = T.at(s, 0); c.v.place(a.x, a.y, a.z, a.h); c.v.surf.i = a.i; this.snapPrev(c); if (c.ai) c.ai.stuck = 0; if (c.me) this.cut = true; }
+  // ---- asosiy qadam ----
+  update(dt) {
+    this.time += dt; U.time.value = this.time; const T = this.track, me = this.me; if (!T || !me) return; const inp = this.input; inp.update(dt, me.v.speed);
+    if (this.state === 'count') { if (this.mode === 'net') this.clock = (this.room.now - this.startAt) / 1000; else if (!this.paused) this.clock += dt; const n = Math.ceil(-this.clock); if (n < this.beeped && n >= 0) { this.beeped = n; if (n > 0 && n <= 3) { this.ui.count(n); this.sound.tone(520, .18, .22); } else if (n === 0) { this.ui.count(0); this.sound.tone(1040, .5, .25); this.sound.say('go', true); this.state = 'race'; } } if (this.clock >= 0 && this.state === 'count') this.state = 'race'; }
+    else if (this.state === 'race' || this.state === 'done') { if (this.mode === 'net') this.clock = (this.room.now - this.startAt) / 1000; else if (!this.paused) this.clock += dt; }
+    if (this.paused && this.mode !== 'net') { this.view(dt * 0); return; }
+    this.acc = Math.min(this.acc + dt, .12); while (this.acc >= DT) { this.acc -= DT; this.step(); }
+    if (this.mode === 'net') this.netTick(dt); this.logic(dt); this.view(dt);
+  }
+  step() {
+    const run = this.state === 'race' || this.state === 'done', own = this.cars.filter(c => !c.remote); for (const c of own) {
+      this.snapPrev(c); const v = c.v; if (c.me) { const I = this.input, f = c.fin != null; v.inSteer = I.steer; v.throttle = run && !f ? I.th : (this.state === 'count' ? 0 : 0); v.brake = f ? .55 : I.br; v.hand = run ? I.hb : 1; if (f && v.vf < 1) v.brake = 0; if (!run) { v.brake = 0; v.rpm += (900 + I.th * 4200 - v.rpm) * .05; } if (this.auto) { this.autoD = this.autoD || new Driver(v, .9, 0, 3); this.autoD.car = v; if (this.autoD.update(DT, null)) this.reset(c); if (!run) { v.throttle = 0; this.autoD.stuck = 0; } if (f) { v.throttle = 0; v.brake = .5; } } }
+      else if (c.ai) { if (run) { if (c.ai.update(DT, this.cars.map(x => x.v))) this.reset(c); if (c.fin != null) { v.throttle = 0; v.brake = v.vf > 1 ? .5 : 0; } } else { v.throttle = 0; v.brake = 0; } }
+      if (run || c.me) { const rp = v.rpm; const ax = v.v[0], ay = v.v[1], az = v.v[2]; v.step(DT); if (!run) { v.v[0] *= .8; v.v[2] *= .8; v.rpm = rp; } c.ax = (v.v[0] - ax) / DT; c.ay = (v.v[1] - ay) / DT; c.az = (v.v[2] - az) / DT; }
+    }
+    if (run) for (let i = 0; i < own.length; i++) for (let j = 0; j < this.cars.length; j++) { const a = own[i], b = this.cars[j]; if (a === b || (own.includes(b) && own.indexOf(b) < i)) continue; collideCars(a.v, b.v, !!b.remote); }
+  }
+  netTick(dt) {
+    const R = this.room; for (const c of this.cars) if (c.remote) { const n = R.sample(c.slot, c.net); if (n) { c.v.p = [...n.p]; c.v.q = [...n.q]; c.v.v = [...n.v]; c.v.rot(); c.v.surf.s = n.s; c.v.surf.lat = 0; c.v.steer = n.steer; c.v.rpm = n.rpm; c.v.speed = Math.hypot(...n.v); c.v.slip = n.slip; } }
+    this.sendT += dt; if (this.sendT >= 1 / SEND_HZ) { this.sendT %= 1 / SEND_HZ; for (const c of this.cars) if (!c.remote && !(c.sentFin > 20)) { R.send(c.slot, c.v); if (c.fin != null && c.v.speed < .5) c.sentFin = (c.sentFin || 0) + 1; } }
+    for (const c of this.cars) if (c.remote && c.fin == null && R.fin[c.slot]) c.fin = R.fin[c.slot];
+  }
+  logic(dt) {
+    const T = this.track, me = this.me, v = me.v; for (const c of this.cars) { c.prog = c.v.surf.s; if (this.state !== 'race' && this.state !== 'done') continue; if (!c.remote && c.fin == null && c.cp < T.checks.length && c.prog >= T.checks[c.cp] && c.v.surf.d < T.half + 5) { c.cp++; if (c.me) this.checkpoint(); } if (!c.remote && c.fin == null && c.prog >= T.finish && c.cp >= T.checks.length) { c.fin = Math.max(.01, this.clock); if (this.mode === 'net') this.room.finish(c.slot, c.fin); if (c.me) this.finished(); } if (!c.remote && c.fin == null && c.prog > (T.checks[c.cp] ?? 1e9) + 26 && c.v.surf.d < T.half + 5) { c.cp++; if (c.me) this.checkpoint(); } }
+    const order = [...this.cars].sort((a, b) => (a.fin ?? 1e9) - (b.fin ?? 1e9) || b.prog - a.prog); order.forEach((c, i) => { c.place = i + 1; }); this.order = order; if (this.state !== 'race' || this.paused) { if (v.impact) v.impact = 0; return; }
+    // ---- shturman ----
+    const s = v.surf.s, N = T.notes; while (this.note < N.length && s > N[this.note].e) { const n = N[this.note]; if (!n.jump && n.g <= 4 && !this.noteBad && this.goodCd <= 0 && v.vf > Math.min(15, Math.sqrt(7 * n.r) * .72)) { this.ui.note('n_good', 'good'); if (Math.random() < .6) this.sound.say('n_good'); this.goodCd = 7; } this.noteBad = false; this.note++; } this.goodCd -= dt; this.badCd -= dt; this.slowCd -= dt;
+    const k = Math.max(this.note, this.said + 1), n = N[k], lead = cl(v.vf * 2.7, 34, 95); if (n && s > n.s - lead) { this.call(n, k); } else if (n && n.s - s > 130 && this.straightAt !== k && v.vf > 8 && s > (N[k - 1]?.e ?? 0) + 6) { this.straightAt = k; this.ui.note('n_str', '', 'S'); this.sound.say('n_str'); this.talk(.9); }
+    const c = N[this.note]; if (c && !c.jump && this.slowCd <= 0 && c.g <= 3) { const d = c.s - s, vt = Math.sqrt(9.6 * c.r); if (d > 4 && d < 60 && v.vf > Math.sqrt(vt * vt + 2 * 8 * d) * 1.06) { this.ui.note('n_slow', 'warn'); this.sound.say('n_slow', true); this.slowCd = 5; this.talk(1); me.view.point = 1; } }
+    if (v.surf.d > T.half + .7) this.offT += dt; else this.offT = 0; const bad = v.impact > .16 || this.offT > .55; if (v.impact > .04) { this.sound.crash(v.impact); this.shake = Math.max(this.shake, v.impact * 1.3); this.lens = Math.min(1, this.lens + v.impact * .5); navigator.vibrate?.(40 + v.impact * 160); } v.impact = 0; if (v.landing) { this.shake = Math.max(this.shake, v.landing * .7); this.sound.hit(.4 * v.landing, 160, .3); this.lens = Math.min(1, this.lens + v.landing * .12); v.landing = 0; } if (bad) { this.noteBad = true; if (this.badCd <= 0) { this.badCd = 4.5; this.ui.note('n_bad', 'bad'); this.sound.say('n_bad', true); this.talk(.8); } }
+    const hd = -v.R[2] * Math.sin(T.h[v.surf.i]) + v.R[8] * Math.cos(T.h[v.surf.i]); this.wrongT = hd < -.35 && v.speed > 3 ? this.wrongT + dt : 0; this.ui.wrong(this.wrongT > 1.2); if (v.upside > 1.6 || v.surf.d > 30 || v.p[1] < -200 || !isFinite(v.p[0])) this.reset();
+  }
+  talk(s) { this.me.view.talk = s; }
+  call(n, k) { this.said = k; const N = this.track.notes; if (n.jump) { this.ui.note('n_jump', 'warn', 'J'); this.sound.say('n_jump', true); } else { const key = n.hp ? 'n_hp' + n.dir : 'n_' + n.dir, nx = n.next, a = { g: n.hp ? 0 : n.g, voice: true }; if (nx && !nx.hp) { a.then = ['n_' + nx.dir, nx.g]; } this.ui.note(key, n.hp || n.g <= 2 ? 'warn' : '', n.dir + n.g, n.hp ? 0 : n.g, nx); this.sound.say(key, true, a); if (nx) this.said = k + 1; } this.talk(1.3); if (n.hp) this.me.view.point = 1; this.curNote = n; }
+  checkpoint() { const i = this.me.cp - 1; this.splits[i] = this.clock; const b = this.best?.sp?.[i]; this.ui.split(i + 1, this.clock, b != null ? this.clock - b : null); this.sound.tone(880, .12, .15); }
+  finished() { this.state = 'done'; const r = { t: this.me.fin, sp: this.splits, n: settings.name || t('you'), d: Date.now() }; const old = this.best?.t; this.rank = times.add(this.trackId, r); this.record = old == null || r.t < old; this.sound.say('n_fin', true); this.ui.note('n_fin', 'good'); this.talk(1.5); this.doneAt = this.time; this.ui.finished(this); }
+  // ---- ko'rinish ----
+  view(dt) {
+    const al = this.acc / DT; for (const c of this.cars) {
+      const v = c.v, r = c.view.root; if (c.remote) { r.position.fromArray(v.p); r.quaternion.fromArray(v.q); } else { r.position.set(c.prev.p[0] + (v.p[0] - c.prev.p[0]) * al, c.prev.p[1] + (v.p[1] - c.prev.p[1]) * al, c.prev.p[2] + (v.p[2] - c.prev.p[2]) * al); const q = r.quaternion; q.fromArray(c.prev.q); this._q = this._q || new THREE.Quaternion(); q.slerp(this._q.fromArray(v.q), al); }
+      const R = v.R, vf = -(v.v[0] * R[2] + v.v[1] * R[5] + v.v[2] * R[8]); if (c.remote) { for (let i = 0; i < 4; i++) c.spin[i] += vf / .30 * dt; if (v.speed > 3) for (let i = 0; i < 4; i++) { const w = v.wheels[i], lx = w.sx * .7, lz = w.sz * 1.19; w.contact = true; w.gx = v.p[0] + R[0] * lx + R[2] * lz; w.gy = v.p[1] + R[3] * lx + R[5] * lz; w.gz = v.p[2] + R[6] * lx + R[8] * lz; w.slip = v.slip; } }
+      const loc = c.me ? { ax: c.ax * R[0] + c.ay * R[3] + c.az * R[6], ay: c.ay, az: c.ax * R[2] + c.ay * R[5] + c.az * R[8] } : {}; c.view.update({ steer: v.steer, vf, rpm: v.rpm, brake: c.remote ? c.net.brake : v.brake, wy: c.remote ? null : v.wheels.map(w => w.y), spin: c.remote ? c.spin : v.wheels.map(w => w.spin), ...loc }, dt || 1e-4); c.view.u.dirt.value = cl(c.prog / this.track.total * .8 + .04, 0, .85); r.visible = c.me || this.cam.position.distanceToSquared(r.position) < 90000;
+      if (dt > 0) { const far = this.cam.position.distanceToSquared(r.position); if (far < 110 * 110) { this.parts.wheels(v, dt, this.q.dust * (c.me ? 1 : .55)); if (Math.random() < dt * (5 + v.throttle * 18) && far < 900) { const e = this.tmp.set(.44, .26, 1.88).applyMatrix4(r.matrixWorld); this.parts.exhaust(e.x, e.y, e.z, v.v[0] * .5, v.v[2] * .5, 1 + v.throttle); } } }
+    }
+    this.placeCam(dt); this.parts.update(dt, this.cam.position); this.world.updateVeg(this.cam); const me = this.me; if (me) { this.frame++; if (this.frame % (this.q.lite ? 10 : 6) === 0 && settings.cam === 0) { const n = this.curNote && this.curNote.e > me.v.surf.s ? this.curNote : null; me.view.tablet(this.track, me.v.surf.s, n ? (n.jump ? t('n_jump') : t(n.hp ? 'n_hp' + n.dir : 'n_' + n.dir, null, { g: n.hp ? 0 : n.g })) : 'LOKDRIFT', n ? Math.max(0, Math.round(n.s - me.v.surf.s)) + ' m' : (Math.round(me.v.surf.s / this.track.total * 100) + '%')); }
+      const w = me.view.u; this.lens = Math.max(0, this.lens - dt * .10); if (w.mud) { const tgt = cl(.05 + me.v.surf.s / this.track.total * .32 + this.lens * .45, 0, .75); w.mud.value += (tgt - w.mud.value) * Math.min(1, dt * 3); w.dust.value = cl(me.v.surf.s / this.track.total * .55, 0, .5); } }
+  }
+  placeCam(dt, snap) {
+    const me = this.me; if (!me) return; const C = this.cam, r = me.view.root, v = me.v, L = this.input.look, m = settings.cam, k = this.cut || snap; r.updateMatrixWorld(); this.camMode = m; me.view.setCockpit(m === 0 && !this.menuCam, m === 1 && !this.menuCam); const sp = v.speed, T = this.time; this.shake = Math.max(0, this.shake - dt * 1.9); const rough = (v.nC ? Math.min(1, sp / 40) * (.35 + .9 * v.offroad) : 0) * .012 + this.shake * .05, n = f => Math.sin(T * f) * .6 + Math.sin(T * f * 1.73 + 1.3) * .4;
+    if (this.menuCam) { const a = this.time * .06 + 2.35, p = this.tmp.copy(r.position); C.position.set(p.x + Math.cos(a) * 5.6, p.y + 1.25 + Math.sin(a * .7) * .35, p.z + Math.sin(a) * 5.6); C.position.y = Math.max(C.position.y, this.track.ground(C.position.x, C.position.z) + .6); C.lookAt(p.x, p.y + .75, p.z); C.fov = 40; if (C.aspect > 1.2) C.setViewOffset(100, 100 / C.aspect, -19, 0, 100, 100 / C.aspect); C.updateProjectionMatrix(); C.updateMatrixWorld(); this.cut = false; return; } if (C.view) C.clearViewOffset();
+    if (m < 2) { const l = me.view.lean, p = m === 0 ? V3(-.25 - l.x * .035 + n(23) * rough * .6, 1.225 - l.y * .03 + n(31) * rough, .36 + l.z * .03) : V3(n(23) * rough, 1.20 + n(31) * rough, -.98); C.position.copy(p.applyMatrix4(r.matrixWorld)); const e = new THREE.Euler(m === 0 ? -.165 + L.y + n(27) * rough * .5 : -.10 + L.y, (m === 0 ? -.115 : 0) - L.x - me.view.steerV * .10, -l.x * .025 + n(19) * rough * .4, 'YXZ'); C.quaternion.copy(r.quaternion).multiply(new THREE.Quaternion().setFromEuler(e)); C.fov = m === 0 ? 65 + Math.min(6, sp * .11) : 66 + Math.min(9, sp * .16); }
+    else { const f = V3(0, 0, -1).applyQuaternion(r.quaternion), g = this.cy = this.cy ?? Math.atan2(f.x, -f.z); let vd = sp > 4 ? Math.atan2(v.v[0] * .45 + f.x * sp * .55, -(v.v[2] * .45 + f.z * sp * .55)) : Math.atan2(f.x, -f.z), d = vd - g; d = Math.atan2(Math.sin(d), Math.cos(d)); this.cy = k ? vd : g + d * Math.min(1, dt * 5.5); const a = this.cy - L.x, dist = 4.6 + sp * .018, p = V3(r.position.x - Math.sin(a) * dist, r.position.y + 1.75, r.position.z + Math.cos(a) * dist); p.y = Math.max(p.y, this.track.ground(p.x, p.z) + .55); if (k) this.cl.copy(p); this.cl.x = p.x; this.cl.z = p.z; this.cl.y += (p.y - this.cl.y) * Math.min(1, dt * 9); C.position.copy(this.cl); C.position.y += n(27) * this.shake * .12; C.lookAt(r.position.x + Math.sin(a) * 2.2, r.position.y + .95 - L.y * 3, r.position.z - Math.cos(a) * 2.2); C.fov = 58 + Math.min(12, sp * .22); }
+    C.updateProjectionMatrix(); C.updateMatrixWorld();
+  }
+  resize(w, h) { const d = (+params.get('dpr') || Math.min(devicePixelRatio || 1, this.q.dpr, this.q.res / Math.min(w, h))) * this.scale; this.vw = w; this.vh = h; this.r.setPixelRatio(d); this.r.setSize(w, h, false); this.cam.aspect = w / h; const b = this.r.getDrawingBufferSize(new THREE.Vector2()); this.post?.setSize(b.x, b.y); }
+  render(dt) {
+    const C = this.cam, w = this.world; if (!w) return; this.r.info.autoReset = false; this.r.info.reset(); if (!this.post) { this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.1; this.r.setRenderTarget(null); this.r.render(w.scene, C); this.info = { calls: this.r.info.render.calls, tris: this.r.info.render.triangles }; this.cut = false; return; }
+    // issiq havo: egzoz nuqtalari
+    let hi = 0; for (const h of this.heat) h.w = 0; if (this.q.haze) for (const c of this.cars) { if (hi > 2 || (c.me && settings.cam < 2 && !this.menuCam)) continue; const p = this.tmp.set(.44, .34, 2.15).applyMatrix4(c.view.root.matrixWorld), d = p.distanceTo(C.position); if (d > 28) continue; p.project(C); if (p.z > 1 || Math.abs(p.x) > 1.2) continue; this.heat[hi++].set(p.x * .5 + .5, p.y * .5 + .5, cl(.36 / d, .01, .14), .35 + .65 * cl(c.v.rpm / 6000, 0, 1)); }
+    this.mirror(); this.info = this.post.render(w.scene, C, { sun: w.sun, time: this.time, dt, cut: this.cut, mudTex: this.a.tex.mud, lens: this.camMode === 0 || this.menuCam ? 0 : this.lens * .75, dust: this.camMode === 0 || this.menuCam ? 0 : this.lens * .12, heat: this.heat, mb: this.paused || this.menuCam ? 0 : 1 }); this.cut = false;
+  }
+  mirror() { // jonli orqa ko'zgu (Yuqori/Ultra): past aniqlikda, har 2-kadrda
+    if (!this.q.mirror || this.camMode !== 0 || this.menuCam || !this.me || (this.mf = (this.mf || 0) + 1) % 2) return; const M = this.me.view, r = this.r; if (!this.mRT) { this.mRT = new THREE.WebGLRenderTarget(384, 104, { type: THREE.HalfFloatType }); this.mCam = new THREE.PerspectiveCamera(20, 384 / 104, .1, 160); } M.setMirror(this.mRT.texture); const c = this.mCam, R = M.root; c.position.set(0, 1.22, 1.9).applyMatrix4(R.matrixWorld); c.quaternion.copy(R.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.05, Math.PI, 0))); c.updateMatrixWorld(); const sa = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; R.visible = false; r.setRenderTarget(this.mRT); r.clear(); r.render(this.world.scene, c); R.visible = true; r.shadowMap.autoUpdate = sa; r.setRenderTarget(null);
+  }
+  // kadr vaqtiga qarab render aniqligini moslash
+  adapt(ms) { // tasodifiy sakrashlarni hisobga olmaydi; avval detal, keyin aniqlik kamayadi
+    if (ms > 120) { this.fs = []; return; } this.ft += (ms - this.ft) * .06; this.fps = 1000 / this.ft; if (params.get('noadapt')) return; const F = this.fs = this.fs || []; F.push(ms); if (F.length < 70) return; const m = [...F].sort((a, b) => a - b)[35]; this.fs = []; const lite = this.q.lite, bad = lite ? 27 : 19.5, good = lite ? 19 : 14, w = this.world, lo = this.q.minScale || .6; w.detail = w.detail || 1; this.up = (this.up || 0) + 1;
+    if (m > bad) { this.up = 0; if (w.detail > .56) w.detail -= .15; else if (this.scale > lo) { this.scale = Math.max(lo, this.scale - .09); this.resize(this.vw, this.vh); } else if (settings.quality === 'auto' && this.q.name === 'medium' && m > 40) { settings.autoLow = true; save(); } } else if (m < good && this.up > 4) { this.up = 0; if (this.scale < 1) { this.scale = Math.min(1, this.scale + .09); this.resize(this.vw, this.vh); } else if (w.detail < 1) w.detail = Math.min(1, w.detail + .15); }
+  }
+}
