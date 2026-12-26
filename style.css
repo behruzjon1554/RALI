@@ -70,3 +70,4 @@ body.short{nav{gap:.35em}.rb{padding:.32em .8em .32em .35em}.logo h1{font-size:c
 
 body.drive,body.drive *{touch-action:none}
 body.rot{position:fixed;left:0;top:0;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px);--sb:env(safe-area-inset-left,0px)}body.rot nav{width:min(25em,48vh)}body.rot .tk canvas{max-height:24vw}
+#loadH{margin-top:1.4em;font-weight:700;color:var(--tx)}#loadH:empty{display:none}html:fullscreen #loadH{visibility:hidden}

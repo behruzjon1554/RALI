@@ -11,6 +11,16 @@
 <link rel="icon" href="assets/icon.svg"><link rel="apple-touch-icon" href="assets/icon-192.png"><link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="assets/fonts/rubik-latin-900-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script>
+// To'liq ekran: brauzer buni faqat teginishdan keyin ruxsat qiladi, shuning uchun yuklanish paytidagi birinchi teginishdayoq so'raymiz. Chiqib ketsa, keyingi teginishda qaytadi
+(function () {
+  if (!matchMedia('(pointer:coarse)').matches) return;
+  var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (!f || matchMedia('(display-mode:fullscreen)').matches) return;
+  function go() { if (document.fullscreenElement || document.webkitFullscreenElement) return; try { var r = f.call(d, { navigationUI: 'hide' }); if (r && r.then) r.then(function () { var o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(function () { }); }).catch(function () { }); } catch (e) { } }
+  addEventListener('touchend', go, { capture: true, passive: true }); addEventListener('click', go, true); window.ralliFS = true;
+})();
+addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.ralliInstall = e; dispatchEvent(new Event('ralli-install')); });
+</script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/jsm/"}}</script>
 </head>
 <body>
@@ -29,7 +39,7 @@
   <button id="tHand"></button><button id="tBrake"></button><button id="tGas"></button>
 </div>
 <main id="ui"></main>
-<div id="load"><div><h1>RALLI</h1><p id="loadT"></p><div id="loadB"><i></i></div></div></div>
+<div id="load"><div><h1>RALLI</h1><p id="loadT"></p><div id="loadB"><i></i></div><p id="loadH"></p></div></div>
 <div id="fps" hidden></div>
 <script type="module" src="src/main.js"></script>
 </body>
