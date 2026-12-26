@@ -40,6 +40,10 @@ Trafik: bir poygada (4 kishi, ~5 daqiqa) taxminan 6 MB. Bepul tarifdagi 10 GB/oy
 | Kamera (kokpit, kapot, orqa) | kamera tugmasi | C |
 | Yo'lga qaytarish | ↺ | R |
 
+**Drift:** burilishda QO'L TORMOZ ni qisqa bosib, gazni qo'yib yubormang, strelkani ushlab turing. Strelka qo'yilsa mashina o'zi to'g'rilanadi.
+
+Trassalar: o'rmon yo'li (5,7 km), tog' yo'li (4,8 km), yomg'irli yo'l (3,5 km, ho'l loy, sirpanchiqroq).
+
 Ko'rinishni burish: ekranni surish. Gamepad ham ishlaydi.
 
 ## 4. Grafika rejimlari

@@ -29,9 +29,9 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:1em;fon
 header{display:flex;align-items:center;gap:.8em}header h2{font-size:1.9em}.cdv{color:var(--route);letter-spacing:.08em;user-select:text;-webkit-user-select:text}
 .ib{width:2.7em;height:2.7em;display:grid;place-items:center;border-radius:.5em;background:rgba(18,23,26,.72)}.ib:hover{background:var(--ink2)}.ib.act{background:var(--ok);color:var(--ink)}
 .tracks{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:.7em;max-width:52em}
-.tk{display:flex;flex-direction:column;text-align:left;border-radius:.6em;overflow:hidden;background:var(--ink2);box-shadow:inset 0 0 0 1px var(--line)}.tk canvas{width:100%;height:auto;max-height:24vh;object-fit:contain;background:#26352a}.tk.mountain canvas{background:#39343a}
+.tk{display:flex;flex-direction:column;text-align:left;border-radius:.6em;overflow:hidden;background:var(--ink2);box-shadow:inset 0 0 0 1px var(--line)}.tk canvas{width:100%;height:auto;max-height:24vh;object-fit:contain;background:#26352a}.tk.mountain canvas{background:#39343a}.tk.rain canvas{background:#2b3742}
 .tk>span{padding:.6em .8em .7em}.tk b{font-size:1.08em}.tk em{font-style:normal;font-size:.85em;color:var(--route);font-variant-numeric:tabular-nums}.tk[aria-pressed=true]{box-shadow:0 0 0 3px var(--red)}
-.cols .tk canvas{display:none}.cols .tk small{display:none}.cols .tracks{grid-template-columns:1fr 1fr}
+.cols .tk canvas{display:none}.cols .tk small{display:none}.cols .tracks{grid-template-columns:repeat(3,1fr)}
 .go{background:var(--red);padding:.62em 1.5em .66em;border-radius:.4em;font-size:1.3em;align-self:flex-start;transition:filter .15s}.go:hover{filter:brightness(1.14)}.go.alt{background:var(--tx);color:var(--ink)}
 .ln{padding:.62em 1.1em;border-radius:.45em;background:var(--ink2);box-shadow:inset 0 0 0 1px var(--line)}.ln:hover{background:#263035}.ln.act{background:var(--ok);color:var(--ink)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(17em,1fr));gap:calc(var(--u)*1.6);align-items:start}section{display:flex;flex-direction:column;gap:.8em}h3{font-size:1.05em;font-weight:700}

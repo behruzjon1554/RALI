@@ -39,6 +39,6 @@ class App {
   applyQuality() { save(); const u = new URL(location.href); u.searchParams.delete('q'); location.replace(u); }   // renderer sifat bilan birga qayta quriladi
   loop(now) { requestAnimationFrame(x => this.loop(x)); // 120 Hz ekranda ham 60 kadr (menyuda 30): telefon qizimasin, batareya tejalsin
     const cap = document.hidden ? 1 : !this.playing ? 30 : this.game.half ? 30 : this.q.fps || 0; if (cap && now - this.last < 1000 / cap - 2.5) return; const ms = now - this.last; this.last = now; if (this.lost || document.hidden || !this.game.world || !$('load').classList.contains('off')) return; this.tick(ms / 1000); this.game.adapt(ms); }
-  tick(dt) { const g = this.game; dt = Math.min(dt, .1); g.update(dt); if (this.playing && g.me) this.sound.update(g.me.v, settings.cam === 0, !g.paused && g.state !== 'idle'); this.ui.frame(dt); g.render(dt); }
+  tick(dt) { const g = this.game; dt = Math.min(dt, .1); g.update(dt); this.sound.wet = g.wet; if (this.playing && g.me) this.sound.update(g.me.v, settings.cam === 0, !g.paused && g.state !== 'idle'); this.ui.frame(dt); g.render(dt); }
 }
 new App().boot().catch(e => { console.error(e); $('loadT').textContent = (/webgl/i.test(e.message) ? 'WebGL2 kerak / WebGL2 required. ' : '') + e.message; });

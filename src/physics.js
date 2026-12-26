@@ -46,7 +46,7 @@ export class Vehicle {
       const sx = dy * o.nz - dz * o.ny, sy = dz * o.nx - dx * o.nz, sz = dx * o.ny - dy * o.nx;    // yon yo'nalish (o'ng)
       const vl = ax * dx + ay * dy + az * dz, vs = ax * sx + ay * sy + az * sz, cap = Math.max(1, mu * fz * 1.02); const rear = wh.sz > 0;
       let fx = drive * (rear ? .29 : .21) - Math.sign(vl) * Math.min(brk * (rear ? .19 : .31), Math.abs(vl) * m / 4 / dt) - vl * (1 - road) * 16 - Math.sign(vl) * Math.min(C.roll / 4 * (1 + 2.6 * (1 - road)), Math.abs(vl) * m / 4 / dt), fy; const locked = this.hand > .5 && rear; let sl = 0;
-      if (locked) { const s = Math.hypot(vl, vs) + .3; const q = Math.min(cap * .74, s * m / 4 / dt * .5); fx = -vl / s * q; fy = -vs / s * q; sl = clamp(s / 8, 0, 1); }
+      if (locked) { const s = Math.hypot(vl, vs) + .3; const q = Math.min(cap * (this.player ? .34 : .74), s * m / 4 / dt * .5); fx = -vl / s * q; fy = -vs / s * q; sl = clamp(s / 8, 0, 1); }
       else { const over = Math.abs(fx) / cap; if (over > 1) { fx = Math.sign(fx) * cap * .92; sl = clamp((over - 1) * 1.5, .25, 1); } const al = Math.atan2(vs, Math.abs(vl) + 1.0), av = Math.sqrt(Math.max(.16, 1 - (fx / cap) ** 2 * .82)); fy = -Math.sign(vs) * Math.min(cap * slipCurve(al) * av * (rear ? 1.02 : 1.05), Math.abs(vs) * m / 4 / dt * .6); sl = Math.max(sl, clamp((Math.abs(al) - .12) * 2.6 * clamp(sp / 6, 0, 1), 0, 1)); }
       wh.slip = sl; slipSum += sl; const tw = locked ? 0 : vl / C.R * (1 + (sl > .3 && this.throttle > .3 && sp < 20 ? sl * .6 : 0)); wh.om += (tw - wh.om) * Math.min(1, dt * 25); wh.spin += wh.om * dt;
       const Fx = o.nx * fz + dx * fx + sx * fy, Fy = o.ny * fz + dy * fx + sy * fy, Fz = o.nz * fz + dz * fx + sz * fy; F[0] += Fx; F[1] += Fy; F[2] += Fz;
@@ -62,13 +62,27 @@ export class Vehicle {
     if (nC === 0) { this.air += dt; tx -= w[0] * 900; tz -= w[2] * 900; const lx = u[2] * 0 - 0; tx += -(-u[2]) * -900 * 0; } else { if (this.air > .22) this.landing = Math.min(1, this.air * .8); this.air = 0; }
     this.nC = nC;
     // yo'nalish bo'yicha barqarorlik
-    if (nC) { const yr = w[0] * u[0] + w[1] * u[1] + w[2] * u[2], hb = this.hand > .5, lim = (hb ? 2.9 : 13.8 / Math.max(vf, 5)), want = -clamp(Math.max(vf, 0) * Math.tan(this.steer) / 2.38, -lim, lim), over = clamp((Math.abs(beta) - (hb ? 1.0 : .48)) * 2.2, 0, 1) * Math.sign(beta), k = (hb ? 1.8 : 9) * clamp(sp / 5, 0, 1) * nC / 4, ty2 = C.Iy * ((want - yr) * k - over * 7 * (hb ? .5 : 1)); tx += u[0] * ty2; ty += u[1] * ty2; tz += u[2] * ty2; }
+    if (nC && this.player) this.arcade(dt, beta, vf, vr, sp, f, r, nC / 4, 1 - off, t => { tx += u[0] * t; ty += u[1] * t; tz += u[2] * t; });
+    else if (nC) { const yr = w[0] * u[0] + w[1] * u[1] + w[2] * u[2], hb = this.hand > .5, lim = (hb ? 2.9 : 13.8 / Math.max(vf, 5)), want = -clamp(Math.max(vf, 0) * Math.tan(this.steer) / 2.38, -lim, lim), over = clamp((Math.abs(beta) - (hb ? 1.0 : .48)) * 2.2, 0, 1) * Math.sign(beta), k = (hb ? 1.8 : 9) * clamp(sp / 5, 0, 1) * nC / 4, ty2 = C.Iy * ((want - yr) * k - over * 7 * (hb ? .5 : 1)); tx += u[0] * ty2; ty += u[1] * ty2; tz += u[2] * ty2; }
     for (let i = 0; i < 3; i++) v[i] += F[i] / m * dt; this.torque(tx, ty, tz, dt); const damp = 1 - (nC ? 1.0 : .25) * dt; const wy = w[1]; w[0] *= damp - .8 * dt; w[2] *= damp - .8 * dt; w[1] = wy * (1 - .35 * dt); for (let i = 0; i < 3; i++) w[i] = clamp(w[i], -6, 6);
     p[0] += v[0] * dt; p[1] += v[1] * dt; p[2] += v[2] * dt; const [qx, qy, qz, qw] = this.q, hx = w[0] * dt / 2, hy = w[1] * dt / 2, hz = w[2] * dt / 2; const q = [qx + hx * qw + hy * qz - hz * qy, qy + hy * qw + hz * qx - hx * qz, qz + hz * qw + hx * qy - hy * qx, qw - hx * qx - hy * qy - hz * qz], l = 1 / Math.hypot(...q); this.q = q.map(a => a * l); this.rot();
     if (this.colliders) this.collide(); this.upside = this.R[4] < .3 && sp < 3 ? this.upside + dt : 0;
     // aylanishlar (rpm)
     const wheelspin = slipSum > 1.4 && this.throttle > .5 && sp < 14; const want = this.shift > 0 ? rt * .8 : Math.max(this.throttle > .1 && kmh < 14 ? 3400 * this.throttle : 950, wheelspin ? Math.min(6900, rt * 1.35 + 900) : rt); this.rpm += (Math.min(7100, want) - this.rpm) * Math.min(1, dt * 11);
     if (this.impactAcc > 0) { this.impact = Math.max(this.impact, this.impactAcc); this.impactAcc = 0; }
+  }
+  // O'yinchi mashinasi uchun arkada qatlami: rulga darrov bo'ysunish + boshqariladigan drift
+  arcade(dt, beta, vf, vr, sp, f, r, gnd, road, yawTorque) {
+    const S = this.inSteer, aS = Math.abs(S), { v, w, R } = this, hb = this.hand > .5, g = this.grip; if (vf < 1) { this.drift = 0; const yr = w[0] * R[1] + w[1] * R[4] + w[2] * R[7]; yawTorque(CAR.Iy * (-vf * Math.tan(this.steer) / 2.38 - yr) * 6 * gnd); return; }
+    // drift holati: qo'l tormozi yoki katta burchak + gaz bilan yoqiladi, rul qo'yib yuborilsa so'nadi
+    let D = this.drift || 0; if (hb && vf > 6 && aS > .2) D += 7 * dt; else if (Math.abs(beta) > .30 && this.throttle > .4 && aS > .35 && beta * S < 0) D += 1.6 * dt; else D -= (aS < .2 ? 3.2 : .9) * dt; D = this.drift = clamp(D, 0, 1);
+    const yMax = Math.min(vf * .32, 2.5, 46 / (vf + 7)) * (1 + .22 * D), bMax = .50 + .42 * D, yr = w[0] * R[1] + w[1] * R[4] + w[2] * R[7], over = clamp((Math.abs(beta) - bMax) * 3, 0, 1.4) * Math.sign(beta), rec = -beta * (3.4 - 2.9 * Math.min(1, aS * 1.6)); // rul qo'yilsa mashina o'zi to'g'rilanadi
+    yawTorque(CAR.Iy * clamp(-S * yMax + rec - over * 2.4 - yr, -5, 5) * 13 * gnd);
+    // harakat yo'nalishini mashina qaragan tomonga burish: tezlik yo'qolmaydi, burilish radiusi kichrayadi
+    const rate = Math.min(Math.abs(beta) * (2.9 - .9 * D), 18.5 * g / Math.max(vf, 5)) * (.35 + .65 * road) * gnd, d = Math.sign(beta) * Math.min(Math.abs(beta), rate * dt), c = Math.cos(d), n = Math.sin(d), pf = vf * c + vr * n, pr = vr * c - vf * n; for (let i = 0; i < 3; i++) v[i] += f[i] * (pf - vf) + r[i] * (pr - vr);
+    if (Math.abs(beta) > .18 && this.throttle > .3 && sp > 5) { const a = 3.4 * this.throttle * Math.min(1, (Math.abs(beta) - .18) * 4) * road * dt / sp; for (let i = 0; i < 3; i++) v[i] += v[i] * a; }
+    // burilishga juda tez kirsa, rul bosilganda yengil avto-tormoz
+    const T = this.track; if (T.v && aS > .55) { const q = Math.min(T.n - 1, Math.floor((this.surf.s + vf * .55) / 2)), lim = Math.sqrt(16.5 * g / Math.max(1e-3, Math.abs(T.k[q]))); if (vf > lim) { const a = Math.min(9, (vf - lim) * 1.6) * dt / sp; for (let i = 0; i < 3; i++) v[i] -= v[i] * a; } }
   }
   hitCircle(cx, cz, rad, rest = .22, vx0 = 0, vz0 = 0, mshare = 1) { // XZ tekislikda quti-aylana
     const { p, R, v, w } = this, dx = cx - p[0], dz = cz - p[2]; if (dx * dx + dz * dz > (2.1 + rad) ** 2) return 0; let rx = R[0], rz = R[6], l = 1 / Math.hypot(rx, rz); rx *= l; rz *= l; let bx = -rz, bz = rx; // orqa yo'nalish ~ +Z lokal

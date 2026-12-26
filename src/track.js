@@ -32,7 +32,15 @@ export const TRACKS = {
     natural: (x, z) => x * .33 + 26 * Math.sin(x / 260) * 0 + fbm(x / 230, z / 230, 4, 23) * 26 + fbm(x / 38, z / 38, 3, 51) * 2.4,
     edge: (d, x, z) => smooth(90, 320, d) * 34 * fbm(x / 190, z / 190, 3, 99),
   },
+  rain: {
+    id: 'rain', half: 4.9, seed: 37, heading: 0, treeDensity: .95, sunAz: 1.2, weather: 'rain', grip: .84,
+    segs: [S(140), R(48, 55), S(70), L(95, 30), S(60), R(120, 26), S(90, { jump: 50 }), L(60, 40), R(60, 40), L(60, 38), S(110), R(172, 17, { hp: 1 }), S(120), L(52, 34), S(70), L(80, 28), S(60), R(100, 24), S(150, { jump: 85 }), R(46, 60), S(60), L(135, 22), S(80), R(66, 30), L(66, 30), S(180, { jump: 100 }), L(48, 70), S(60), R(92, 25),
+      S(90), L(168, 17, { hp: 1 }), S(130), R(70, 32), S(60), R(58, 30), S(70), L(110, 24), S(160, { jump: 90 }), R(50, 45), L(50, 45), R(50, 45), S(120), L(88, 26), S(80), R(60, 36), S(230), R(30, 90), S(150)],
+    natural: (x, z) => fbm(x / 240, z / 240, 4, 37) * 22 + fbm(x / 48, z / 48, 3, 71) * 1.8,
+    edge: (d, x, z) => smooth(70, 260, d) * (20 + 24 * fbm(x / 170, z / 170, 3, 83)),
+  },
 };
+export const TRACK_IDS = Object.keys(TRACKS);
 
 export const DS = 2;
 export function buildTrack(id) {

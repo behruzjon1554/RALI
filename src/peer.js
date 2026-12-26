@@ -3,7 +3,8 @@
 import { Room } from './net.js';
 import { params } from './settings.js';
 const TEST = params.get('peer') && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? { host: 'localhost', port: 9100, path: '/', secure: false } : {};   // faqat mahalliy sinov uchun
-const DOOR = 'lokdrift-ralli-v1-', ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', TRACKS = ['forest', 'mountain'];
+import { TRACK_IDS as TRACKS } from './track.js';
+const DOOR = 'lokdrift-ralli-v1-', ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }];
 let lib; const load = () => lib || (lib = new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL('../vendor/peerjs/peerjs.min.js', import.meta.url).href; s.onload = () => ok(window.Peer); s.onerror = () => { lib = null; no(new Error('eNet')); }; document.head.appendChild(s); }));
 const open = async id => { const Peer = await load(); return new Promise((ok, no) => { const o = { config: { iceServers: ICE }, debug: 0, ...TEST }, p = id ? new Peer(id, o) : new Peer(o), t = setTimeout(() => { p.destroy(); no(new Error('eNet')); }, 12000); p.once('open', () => { clearTimeout(t); p.on('disconnected', () => setTimeout(() => { if (!p.destroyed) try { p.reconnect(); } catch { } }, 1500)); ok(p); }); p.on('error', e => { clearTimeout(t); no(Object.assign(new Error(e.type === 'unavailable-id' ? 'busy' : 'eNet'), { type: e.type })); }); }); };
