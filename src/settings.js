@@ -1,11 +1,11 @@
 import { guessLang } from './i18n.js';
 export const isTouch = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 1;
 export const PRESETS = {
-  low: { post: false, lite: 1, minScale: .6, res: 1080, dpr: 3, trees: .7, grass: .42, grassFar: 32, view: 260, lod: .5, shadow: 1, carOnly: 1, shadowSize: 1024, shadowFar: 26, pom: 0, groundNormals: 2, msaa: 0, ssao: 0, bloom: 0, god: 0, mblur: 0, haze: 0, clearcoat: 1, bakeSize: 2048, aniso: 4, skyLow: 1, parts: 120, dust: .5 },
-  medium: { post: true, lite: 1, minScale: .6, res: 1080, dpr: 3, trees: .9, grass: .75, grassFar: 46, view: 330, lod: .58, shadow: 1, shadowSize: 1536, shadowFar: 60, pom: 6, groundNormals: 1, msaa: 4, ssao: 0, bloom: 5, god: 1, mblur: 5, haze: 0, clearcoat: 1, bakeSize: 2048, aniso: 8, skyLow: 1, parts: 240, dust: .75 },
+  low: { post: false, lite: 1, minScale: .85, res: 1080, dpr: 3, trees: .7, grass: .42, grassFar: 32, view: 260, lod: .5, shadow: 1, carOnly: 1, shadowSize: 1024, shadowFar: 26, pom: 0, groundNormals: 2, msaa: 0, ssao: 0, bloom: 0, god: 0, mblur: 0, haze: 0, clearcoat: 1, bakeSize: 2048, aniso: 8, skyLow: 1, parts: 120, dust: .5 },
+  medium: { post: true, lite: 1, minScale: .8, res: 1080, dpr: 3, trees: .9, grass: .75, grassFar: 46, view: 330, lod: .58, shadow: 1, shadowSize: 1536, shadowFar: 60, pom: 6, groundNormals: 1, msaa: 4, ssao: 0, bloom: 5, god: 1, mblur: 5, haze: 0, clearcoat: 1, bakeSize: 2048, aniso: 8, skyLow: 1, parts: 240, dust: .75 },
   high: isTouch
-    ? { post: true, lite: 1, minScale: .62, res: 1080, dpr: 3, trees: 1, grass: 1, grassFar: 56, view: 400, lod: .85, shadow: 1, shadowSize: 2048, shadowFar: 85, pom: 9, groundNormals: 1, msaa: 4, ssao: 1, bloom: 5, god: 1, mblur: 7, haze: 1, clearcoat: 1, bakeSize: 2048, aniso: 8, parts: 320, dust: 1 }
-    : { post: true, minScale: .6, res: 1440, dpr: 2, trees: 1.08, grass: 1.15, grassFar: 68, view: 440, lod: 1.15, shadow: 2, shadowSize: 3072, shadowFar: 150, pom: 16, groundNormals: 1, msaa: 4, ssao: 2, bloom: 6, god: 1, mblur: 9, haze: 1, clearcoat: 1, bakeSize: 4096, aniso: 16, parts: 600, mirror: 1, dust: 1.1 },
+    ? { post: true, lite: 1, minScale: .8, res: 1080, dpr: 3, trees: 1, grass: 1, grassFar: 56, view: 400, lod: .85, shadow: 1, shadowSize: 2048, shadowFar: 85, pom: 9, groundNormals: 1, msaa: 4, ssao: 1, bloom: 5, god: 1, mblur: 7, haze: 1, clearcoat: 1, bakeSize: 2048, aniso: 8, parts: 320, dust: 1 }
+    : { post: true, minScale: .75, res: 1440, dpr: 2, trees: 1.08, grass: 1.15, grassFar: 68, view: 440, lod: 1.15, shadow: 2, shadowSize: 3072, shadowFar: 150, pom: 16, groundNormals: 1, msaa: 4, ssao: 2, bloom: 6, god: 1, mblur: 9, haze: 1, clearcoat: 1, bakeSize: 4096, aniso: 16, parts: 600, mirror: 1, dust: 1.1 },
 };
 export function autoQuality() {
   const g = document.createElement('canvas').getContext('webgl2'); let n = ''; try { const e = g.getExtension('WEBGL_debug_renderer_info'); n = (e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)) + ''; } catch { } g?.getExtension('WEBGL_lose_context')?.loseContext(); const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;

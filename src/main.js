@@ -12,13 +12,19 @@ class App {
   async boot() {
     this.input = new Input(); this.sound = new Sound(settings); this.ui = new UI(this); view.update(); this.ui.texts(); this.progress(0, 'loading');
     await this.graphics(); await document.fonts?.load("italic 900 40px Rubik").catch(() => { }); addEventListener('resize', () => this.resize()); this.input.on.KeyC = () => this.camera(); this.input.on.KeyR = () => this.game.state === 'race' && this.game.reset(); this.input.on.Escape = () => this.ui.pause(); document.addEventListener('visibilitychange', () => { if (document.hidden && this.playing && this.game.mode !== 'net') this.ui.pause(true); });
-    await this.menuScene(); $('load').classList.add('off'); const j = params.get('room'); const open = () => j ? this.ui.online(j.toUpperCase().slice(0, 5)) : this.ui.menu(); if (isTouch && !params.get('manual')) this.ui.splash(open); else open(); this.back(); this.last = performance.now(); if (params.get('manual')) { app.app = this; app.ready = true; return; } app.app = this; app.ready = true; requestAnimationFrame(x => this.loop(x));
+    await this.menuScene(); if (await this.bench()) return; $('load').classList.add('off'); const j = params.get('room'); const open = () => j ? this.ui.online(j.toUpperCase().slice(0, 5)) : this.ui.menu(); if (isTouch && !params.get('manual')) this.ui.splash(open); else open(); this.back(); this.last = performance.now(); if (params.get('manual')) { app.app = this; app.ready = true; return; } app.app = this; app.ready = true; requestAnimationFrame(x => this.loop(x));
   }
   progress(p, k) { $('load').classList.remove('off'); $('loadT').textContent = t(k); $('loadB').firstElementChild.style.transform = `scaleX(${p})`; }
   async graphics() {
-    this.qName = settings.quality === 'auto' ? (this._auto = this._auto || (settings.autoLow ? 'low' : autoQuality())) : settings.quality; const q = this.q = { ...(PRESETS[this.qName] || PRESETS.medium), name: this.qName };
+    this.qName = settings.quality === 'auto' ? (this._auto = this._auto || (settings.autoLow ? 'low' : settings.autoTier || autoQuality())) : settings.quality; const q = this.q = { ...(PRESETS[this.qName] || PRESETS.medium), name: this.qName };
     const r = this.r = new THREE.WebGLRenderer({ canvas: $('view'), antialias: !q.post, powerPreference: 'high-performance', stencil: false }); r.shadowMap.enabled = q.shadow > 0; r.shadowMap.type = THREE.PCFShadowMap; r.setClearColor(0x9fb8cc); $('view').addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); $('view').addEventListener('webglcontextrestored', () => location.reload());
     this.assets = await loadAssets(r, q, p => this.progress(p * .6, 'loading')); this.game = new Game(r, this.assets, q, this.input, this.sound, this.ui); this.resize();
+  }
+  // birinchi ochilishda videokarta sinovi: "Past" juda yengil kelsa, avtomatik "O'rta" ga o'tamiz
+  async bench() {
+    if (!isTouch || settings.quality !== 'auto' || settings.bench || params.get('manual') || params.get('q')) return false; const g = this.game, gl = this.r.getContext(), px = new Uint8Array(4); let a = 0; g.update(1 / 60);
+    for (let i = 0; i < 9; i++) { const t0 = performance.now(); g.render(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i > 2) a += (performance.now() - t0) / 6; await new Promise(r => setTimeout(r, 0)); }
+    settings.bench = Math.round(a * 10) / 10; if (this.qName === 'low' && !settings.autoLow && a < 10) settings.autoTier = 'medium'; save(); if (settings.autoTier !== 'medium' || this.qName === 'medium') return false; location.reload(); return true;
   }
   resize() { view.update(); this.game?.resize(view.w, view.h); }
   async menuScene() { await this.game.load(settings.track, p => this.progress(.6 + p * .4, 'building')); $('load').classList.add('off'); this.idle(); }
