@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { SunLight } from 'three/addons/lights/SunLight.js';
 import { mulberry, smooth, fbm, vnoise } from './track.js';
 import { makeColliders } from './physics.js';
-import { U, groundMaterial, vegMaterial, impostorMaterial, rockMaterial } from './materials.js';
+import { U, LITE, groundMaterial, vegMaterial, impostorMaterial, rockMaterial } from './materials.js';
 const yieldUI = () => new Promise(r => setTimeout(r, 0));
 const SP = { oak: { r: .36, cr: 3.9, h: 10.5 }, poplar: { r: .30, cr: 2.4, h: 14 }, maple: { r: .28, cr: 3.1, h: 8.2 }, spruce: { r: .34, cr: 2.8, h: 14.5 }, fir: { r: .26, cr: 2.2, h: 9.5 } };
 const TREE = Object.keys(SP), IMP_H = [12.2, 15.4, 10.2, 15.4, 10.2];
 
 export class World {
-  constructor(renderer, assets, q) { this.r = renderer; this.a = assets; this.q = q; this.scene = new THREE.Scene(); this.disposables = []; }
+  constructor(renderer, assets, q) { this.r = renderer; this.a = assets; this.q = q; LITE.on = !q.post; this.scene = new THREE.Scene(); this.disposables = []; }
   async build(track, labels, progress = () => { }) {
     this.track = track; const T = track, q = this.q, sc = this.scene, rnd = mulberry(T.T.seed * 97);
     this.sky(T); progress(.1); await yieldUI();
@@ -27,7 +27,7 @@ export class World {
       let md = 1e9; for (let z = 0; z <= CH; z += 4) for (let x = 0; x <= CH; x += 4) md = Math.min(md, df[(cz + z) * W + cx + x]); if (md > 250) continue; const st = md > 150 ? 4 : md > 60 ? 2 : 1, n = CH / st + 1;
       const P = new Float32Array(n * n * 3), N = new Float32Array(n * n * 3), A = new Float32Array(n * n * 4), I = []; let k = 0;
       for (let z = 0; z < n; z++) for (let x = 0; x < n; x++, k++) { const i = (cz + z * st) * W + cx + x * st; P[k * 3] = x0 + (cx + x * st) * CS; P[k * 3 + 1] = hg[i] - ((st > 1) && (x === 0 || z === 0 || x === n - 1 || z === n - 1) ? .25 * st : 0); P[k * 3 + 2] = z0 + (cz + z * st) * CS; N.set(nrm.subarray(i * 3, i * 3 + 3), k * 3); A.set(G.subarray(i * 4, i * 4 + 4), k * 4); if (x < n - 1 && z < n - 1) I.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aG', new THREE.BufferAttribute(A, 4)); g.setIndex(I); g.computeBoundingSphere(); const m = new THREE.Mesh(g, gm); m.receiveShadow = true; m.castShadow = T.id === 'mountain' && q.shadow > 1; m.matrixAutoUpdate = false; sc.add(m); this.chunks.push(m); tris += I.length / 3;
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aG', new THREE.BufferAttribute(A, 4)); g.setIndex(I); g.computeBoundingSphere(); const m = new THREE.Mesh(g, gm); m.receiveShadow = true; m.castShadow = T.id === 'mountain' && q.shadow > 1; m.matrixAutoUpdate = false; m.renderOrder = 10; sc.add(m); this.chunks.push(m); tris += I.length / 3;
     }
     progress(.45); await yieldUI();
     // ---- yo'l lentasi ----
@@ -35,8 +35,8 @@ export class World {
     for (let s0 = 0; s0 < T.n - 1; s0 += SEG) {
       const e = Math.min(T.n - 1, s0 + SEG), n = e - s0 + 1, P = new Float32Array(n * L * 3), N = new Float32Array(n * L * 3), A = new Float32Array(n * L * 4), I = []; let k = 0;
       for (let i = s0; i <= e; i++) { const c = Math.cos(T.h[i]), s = Math.sin(T.h[i]); for (let j = 0; j < L; j++, k++) { const px = T.x[i] + c * lat[j], pz = T.z[i] + s * lat[j], edge = j === 0 || j === L - 1; T.surface(px, pz, o); const inn = Math.abs(lat[j]) <= h; P[k * 3] = px; P[k * 3 + 1] = o.h - (edge ? .5 : 0) - (!edge && o.d < Math.abs(lat[j]) - 1.5 ? .03 : 0); P[k * 3 + 2] = pz; N[k * 3] = o.nx; N[k * 3 + 1] = o.ny; N[k * 3 + 2] = o.nz; A[k * 4] = o.d - h; A[k * 4 + 1] = inn ? lat[j] : 9; A[k * 4 + 2] = forestF(px, pz) * smooth(6, 16, o.d); if (i < e && j < L - 1) I.push(k, k + 1, k + L, k + 1, k + L + 1, k + L); } }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aG', new THREE.BufferAttribute(A, 4)); g.setIndex(I); g.computeBoundingSphere(); const m = new THREE.Mesh(g, rm); m.receiveShadow = true; m.matrixAutoUpdate = false; sc.add(m); tris += I.length / 3;
-      const J = []; for (let r = 0; r < n - 1; r += 4) { const r2 = Math.min(n - 1, r + 4); for (let j = 0; j < L - 1; j += 2) { const j2 = Math.min(L - 1, j + 2), a = r * L + j, c2 = r * L + j2, d2 = r2 * L + j, e2 = r2 * L + j2; J.push(a, c2, d2, c2, e2, d2); } } const gl = new THREE.BufferGeometry(); for (const k2 in g.attributes) gl.setAttribute(k2, g.attributes[k2]); gl.setIndex(J); gl.boundingSphere = g.boundingSphere; const ml = new THREE.Mesh(gl, gm); ml.receiveShadow = false; ml.matrixAutoUpdate = false; ml.visible = false; sc.add(ml); this.roads.push([m, ml]);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aG', new THREE.BufferAttribute(A, 4)); g.setIndex(I); g.computeBoundingSphere(); const m = new THREE.Mesh(g, rm); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = 9; sc.add(m); tris += I.length / 3;
+      const J = []; for (let r = 0; r < n - 1; r += 4) { const r2 = Math.min(n - 1, r + 4); for (let j = 0; j < L - 1; j += 2) { const j2 = Math.min(L - 1, j + 2), a = r * L + j, c2 = r * L + j2, d2 = r2 * L + j, e2 = r2 * L + j2; J.push(a, c2, d2, c2, e2, d2); } } const gl = new THREE.BufferGeometry(); for (const k2 in g.attributes) gl.setAttribute(k2, g.attributes[k2]); gl.setIndex(J); gl.boundingSphere = g.boundingSphere; const ml = new THREE.Mesh(gl, gm); ml.receiveShadow = false; ml.matrixAutoUpdate = false; ml.visible = false; ml.renderOrder = 9; sc.add(ml); this.roads.push([m, ml]);
     }
     progress(.55); await yieldUI();
     // ---- daraxtlar, butalar, toshlar ----

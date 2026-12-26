@@ -40,9 +40,9 @@ Ko'rinishni burish: ekranni surish. Gamepad ham ishlaydi.
 
 ## 4. Grafika rejimlari
 
-| | Past | O'rta | Yuqori |
+| | Past | O'rta | Kuchli |
 |---|---|---|---|
-| Aniqlik (qisqa tomon) | 1080 gacha | 1080 gacha | telefon 1080, kompyuter 1440 gacha |
+| Aniqlik (qisqa tomon) | 600-1080, telefon kuchiga qarab | 1080 gacha | telefon 1080, kompyuter 1440 gacha |
 | Soya | mashina soyasi jonli, daraxtlarniki bake | 2 kaskad | 2 kaskad, kattaroq |
 | Yo'l chuqurchalari (parallax), ko'lmak | yo'q | bor | aniqroq |
 | Bloom, god rays, motion blur | yo'q | bor | aniqroq |

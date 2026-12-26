@@ -17,14 +17,16 @@ class App {
   progress(p, k) { $('load').classList.remove('off'); $('loadT').textContent = t(k); $('loadB').firstElementChild.style.transform = `scaleX(${p})`; }
   async graphics() {
     this.qName = settings.quality === 'auto' ? (this._auto = this._auto || (settings.autoLow ? 'low' : settings.autoTier || autoQuality())) : settings.quality; const q = this.q = { ...(PRESETS[this.qName] || PRESETS.medium), name: this.qName };
-    const r = this.r = new THREE.WebGLRenderer({ canvas: $('view'), antialias: !q.post, powerPreference: 'high-performance', stencil: false }); r.shadowMap.enabled = q.shadow > 0; r.shadowMap.type = THREE.PCFShadowMap; r.setClearColor(0x9fb8cc); $('view').addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); $('view').addEventListener('webglcontextrestored', () => location.reload());
+    // alpha:false - ba'zi telefonlar (Samsung Xclipse) alpha=0 piksellarni qora qilib ko'rsatadi
+    const cv = $('view'), gl = cv.getContext('webgl2', { alpha: false, antialias: !q.post, depth: true, stencil: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('WebGL2');
+    const r = this.r = new THREE.WebGLRenderer({ canvas: cv, context: gl, antialias: !q.post, stencil: false }); r.shadowMap.enabled = q.shadow > 0; r.shadowMap.type = THREE.PCFShadowMap; r.setClearColor(0x9fb8cc); $('view').addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); $('view').addEventListener('webglcontextrestored', () => location.reload());
     this.assets = await loadAssets(r, q, p => this.progress(p * .6, 'loading')); this.game = new Game(r, this.assets, q, this.input, this.sound, this.ui); this.resize();
   }
   // birinchi ochilishda videokarta sinovi: "Past" juda yengil kelsa, avtomatik "O'rta" ga o'tamiz
   async bench() {
-    if (!isTouch || settings.quality !== 'auto' || settings.bench || params.get('manual') || params.get('q')) return false; const g = this.game, gl = this.r.getContext(), px = new Uint8Array(4); let a = 0; g.update(1 / 60);
+    if (!isTouch || settings.quality !== 'auto' || settings.bench2 || params.get('manual') || params.get('q')) return false; const g = this.game, gl = this.r.getContext(), px = new Uint8Array(4); let a = 0; g.update(1 / 60);
     for (let i = 0; i < 9; i++) { const t0 = performance.now(); g.render(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i > 2) a += (performance.now() - t0) / 6; await new Promise(r => setTimeout(r, 0)); }
-    settings.bench = Math.round(a * 10) / 10; if (this.qName === 'low' && !settings.autoLow && a < 10) settings.autoTier = 'medium'; save(); if (settings.autoTier !== 'medium' || this.qName === 'medium') return false; location.reload(); return true;
+    settings.bench2 = Math.round(a * 10) / 10; if (this.qName === 'low') { settings.startScale = Math.max(.55, Math.min(1, Math.sqrt(20 / a))); if (a < 6) settings.autoTier = 'medium'; } save(); if (this.qName === 'low' && settings.autoTier === 'medium') { location.reload(); return true; } if (settings.startScale < 1 && this.qName === 'low') { g.scale = settings.startScale; this.resize(); } return false;
   }
   resize() { view.update(); this.game?.resize(view.w, view.h); }
   async menuScene() { await this.game.load(settings.track, p => this.progress(.6 + p * .4, 'building')); $('load').classList.add('off'); this.idle(); }
@@ -35,7 +37,8 @@ class App {
   fullscreen() { }   // index.html boshidagi skript har teginishda bajaradi
   camera() { settings.cam = (settings.cam + 1) % 3; this.game.cut = true; this.game.world?.updateVeg(this.game.cam, true); save(); }
   applyQuality() { save(); const u = new URL(location.href); u.searchParams.delete('q'); location.replace(u); }   // renderer sifat bilan birga qayta quriladi
-  loop(now) { requestAnimationFrame(x => this.loop(x)); const ms = now - this.last; this.last = now; if (this.lost || document.hidden || !this.game.world || !$('load').classList.contains('off')) return; this.tick(ms / 1000); this.game.adapt(ms); }
+  loop(now) { requestAnimationFrame(x => this.loop(x)); // 120 Hz ekranda ham 60 kadr (menyuda 30): telefon qizimasin, batareya tejalsin
+    const cap = document.hidden ? 1 : !this.playing ? 30 : this.q.fps || 0; if (cap && now - this.last < 1000 / cap - 2.5) return; const ms = now - this.last; this.last = now; if (this.lost || document.hidden || !this.game.world || !$('load').classList.contains('off')) return; this.tick(ms / 1000); this.game.adapt(ms); }
   tick(dt) { const g = this.game; dt = Math.min(dt, .1); g.update(dt); if (this.playing && g.me) this.sound.update(g.me.v, settings.cam === 0, !g.paused && g.state !== 'idle'); this.ui.frame(dt); g.render(dt); }
 }
 new App().boot().catch(e => { console.error(e); $('loadT').textContent = (/webgl/i.test(e.message) ? 'WebGL2 kerak / WebGL2 required. ' : '') + e.message; });

@@ -13,7 +13,7 @@ import { t } from './i18n.js';
 const DT = 1 / 120, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v));
 const trackCache = {};
 export class Game {
-  constructor(renderer, assets, q, input, sound, ui) { Object.assign(this, { r: renderer, a: assets, q, input, sound, ui }); this.cam = new THREE.PerspectiveCamera(62, 1, .07, 4200); this.state = 'none'; this.time = 0; this.cars = []; this.post = q.post ? new Post(renderer, q) : null; this.scale = 1; this.ft = 16; this.acc = 0; this.shake = 0; this.cl = V3(); this.heat = [0, 1, 2].map(() => new THREE.Vector4()); this.tmp = V3(); this.fps = 0; this.lens = 0; this.frame = 0; this.info = { calls: 0, tris: 0 }; }
+  constructor(renderer, assets, q, input, sound, ui) { Object.assign(this, { r: renderer, a: assets, q, input, sound, ui }); this.cam = new THREE.PerspectiveCamera(62, 1, .07, 4200); this.state = 'none'; this.time = 0; this.cars = []; this.post = q.post ? new Post(renderer, q) : null; this.scale = q.lite && settings.quality === 'auto' ? Math.max(q.minScale, settings.startScale || 1) : 1; this.ft = 16; this.acc = 0; this.shake = 0; this.cl = V3(); this.heat = [0, 1, 2].map(() => new THREE.Vector4()); this.tmp = V3(); this.fps = 0; this.lens = 0; this.frame = 0; this.info = { calls: 0, tris: 0 }; }
   async load(id, onp) {
     if (this.world && this.trackId === id && this.builtLang === settings.lang) return; this.clearCars(); this.world?.dispose(); this.world = null; const T = this.track = trackCache[id] || (trackCache[id] = buildTrack(id)); this.trackId = id; this.builtLang = settings.lang; const w = new World(this.r, this.a, this.q); await w.build(T, { start: t('start'), finish: t('finish') }, onp); this.world = w; this.parts = new Particles(w.scene, this.a.tex.puff, this.q.parts);
     // shaderlarni oldindan kompilyatsiya: poygada qotib qolmasin
@@ -102,7 +102,7 @@ export class Game {
   }
   // kadr vaqtiga qarab render aniqligini moslash
   adapt(ms) { // tasodifiy sakrashlarni hisobga olmaydi; avval detal, keyin aniqlik kamayadi
-    if (ms > 120) { this.fs = []; return; } this.ft += (ms - this.ft) * .06; this.fps = 1000 / this.ft; if (params.get('noadapt')) return; const F = this.fs = this.fs || []; F.push(ms); if (F.length < 70) return; const m = [...F].sort((a, b) => a - b)[35]; this.fs = []; const lite = this.q.lite, bad = lite ? 36 : 21, good = lite ? 24 : 15, w = this.world, lo = this.q.minScale || .6; w.detail = w.detail || 1; this.up = (this.up || 0) + 1;
+    if (ms > 120) { this.fs = []; return; } this.ft += (ms - this.ft) * .06; this.fps = 1000 / this.ft; if (params.get('noadapt')) return; const F = this.fs = this.fs || []; F.push(ms); if (F.length < 70) return; const m = [...F].sort((a, b) => a - b)[35]; this.fs = []; const lite = this.q.lite, bad = lite ? 36 : 21, good = lite ? 24 : 15, w = this.world, lo = (this.q.minScale || .6); w.detail = w.detail || 1; this.up = (this.up || 0) + 1;
     if (m > bad) { this.up = 0; if (w.detail > .56) w.detail -= .15; else if (this.scale > lo) { this.scale = Math.max(lo, this.scale - .09); this.resize(this.vw, this.vh); } else if (settings.quality === 'auto' && this.q.name === 'medium' && m > 40) { settings.autoLow = true; save(); } } else if (m < good && this.up > 2) { this.up = 0; if (this.scale < 1) { this.scale = Math.min(1, this.scale + .09); this.resize(this.vw, this.vh); } else if (w.detail < 1) w.detail = Math.min(1, w.detail + .15); }
   }
 }
