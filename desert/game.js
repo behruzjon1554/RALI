@@ -12,16 +12,18 @@ import { x, inM, num, cyr } from './text.js';
 const $ = id => document.getElementById(id), DT = 1 / 120, cl = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), DEG = 180 / Math.PI;
 export const HIT = 60, SEE = 300, PEN = { miss: 30, reset: 10 }, DIG = 4;
 const cache = {};
+// cho'lga yaraydigan mashinalar: o'yinchi shulardan birini tanlagan bo'lsa o'zinikida, aks holda Prototipda yuradi
+const DUNE = ['raid', 'trophy', 'truck', 'buggy', 'ssv', 'jeep'], veh = () => DUNE.includes(settings.vehicle) ? settings.vehicle : 'raid';
 
 export class DesertGame extends Game {
   constructor(base) { super(base.r, base.a, { ...base.q, post: false }, base.input, base.sound, base.ui); this.q = base.q; this.post = base.post; this.scale = base.scale; this.base = base; this.desert = true; this.menuCam = false; }
   async load(id, onp) {
-    await ensureAssets(this.a, this.r, this.q, { models: ['raid'], desert: true }, onp); if (this.world) return; const T = this.track = cache[id] || (cache[id] = buildStage(id)); this.trackId = id; const w = this.world = new DesertWorld(this.r, this.a, this.q); await w.build(T, { start: t('start'), finish: t('finish') }, onp);
+    await ensureAssets(this.a, this.r, this.q, { models: [veh()], desert: true }, onp); if (this.world) return; const T = this.track = cache[id] || (cache[id] = buildStage(id)); this.trackId = id; const w = this.world = new DesertWorld(this.r, this.a, this.q); await w.build(T, { start: t('start'), finish: t('finish') }, onp);
     this.wet = false; this.dry = true; this.fogD = .00042; this.cam.far = 60000; this.snow = false; this.rain = null; this.lensM = null; this.flash = 0; this.parts = new Particles(w.scene, this.a.tex.puff, Math.max(170, Math.round(this.q.parts * 2.4)), false, true, false); this.parts.m.uniforms.dc.value.set(.95, .66, .40); this.trails = new Trails(w.scene, this.q.mini ? 700 : this.q.lite ? 1500 : 3000, .55, 0x6b3a16);
     this.start(); w.updateVeg(this.cam); try { await this.r.compileAsync(w.scene, this.cam); } catch { } this.render(0);
   }
   start() {
-    this.showVeh = 'raid'; super.start('solo'); this.showVeh = null; this.mode = 'desert'; const v = this.me.v, T = this.track; v.assist = false; v.C = tune(v.C, T); v.bog = v.free = 0; dug(v, T); v.free = 0;
+    this.showVeh = veh(); super.start('solo'); this.showVeh = null; this.mode = 'desert'; const v = this.me.v, T = this.track; v.assist = false; v.C = tune(v.C, T); v.bog = v.free = 0; dug(v, T); v.free = 0;
     this.wi = 0; this.s = 0; this.pen = 0; this.missed = 0; this.digs = 0; this.digT = 0; this.odo = 0; this.lostT = 0; this.lostCd = 0; this.lost = false; this.said3 = -1; this.saidD = new Set(); this.howT = 9; this.hf = 0; this.upT = 0; const k = this.me.view; k.tablet = () => { this.book(k.tg, 256, 356); k.tt.needsUpdate = true; };
   }
   speak(txt, urgent = true) { const vo = this.sound.voice?.(); this.sound.say(vo && vo[1] === 'cyr' ? cyr(txt) : txt, urgent); this.talk(1.6); }
@@ -59,7 +61,7 @@ export class DesertGame extends Game {
     if (w.fin) return this.finished(); this.wi++; this.lostT = 0; this.lostCd = 3; const n = this.track.wps[this.wi]; if (ok) { this.ui.note(`${x('go')} ${w.cap}°`, 'good', w.dir + w.g); this.ui.noteT = 2.2; } this.world.marker(n, 0);
   }
   finished() {
-    this.state = 'done'; const T = this.track, me = this.me; me.fin = this.clock; const old = this.best?.t; this.rank = times.add(this.trackId, { t: me.fin, sp: this.splits, n: settings.name || t('you'), d: Date.now() }); this.record = old == null || me.fin < old; stats.fins[this.trackId] = (stats.fins[this.trackId] || 0) + 1; if (!this.badN && !this.pen) stats.clean++; this.coinsGot = raceCoins({ first: false, record: this.record, clean: !this.pen, rivals: false }); this.newMissions(); saveP(); this.speak(t('n_fin')); this.ui.note('n_fin', 'good'); this.input.layout(false); const g = this; setTimeout(() => { if (g.state === 'done' && g.app.desert === g) g.results(); }, 1600);
+    this.state = 'done'; const T = this.track, me = this.me; me.fin = this.clock; const old = this.best?.t; this.rank = times.add(this.trackId, { t: me.fin, sp: this.splits, n: settings.name || t('you'), d: Date.now() }); this.record = old == null || me.fin < old; for (const k of [this.trackId, 'desert']) stats.fins[k] = (stats.fins[k] || 0) + 1; if (!this.badN && !this.pen) stats.clean++; this.coinsGot = raceCoins({ first: false, record: this.record, clean: !this.pen, rivals: false }); this.newMissions(); saveP(); this.speak(t('n_fin')); this.ui.note('n_fin', 'good'); this.input.layout(false); const g = this; setTimeout(() => { if (g.state === 'done' && g.app.desert === g) g.results(); }, 1600);
   }
   results() {
     const U = this.ui, me = this.me, n = this.track.wps.length, bd = times.get(this.trackId), row = (a, b) => `<li><b>${a}</b><span>${b}</span></li>`; U.page('mid res', `<h2>${x('stage')}</h2><div class="big">${fmt(me.fin)}</div>${this.record ? `<p class="rec">${x('first')}</p>` : `<p class="mt">${x('best')} ${fmt(bd[0]?.t)}</p>`}<p class="cg">${U.cn(this.coinsGot, 1)}</p><ul class="dr">${row(x('time'), fmt(me.fin - this.pen))}${row(x('pen'), '+' + fmt(this.pen))}${row(x('wps'), `${n - this.missed} / ${n}`)}${row(x('digs'), this.digs)}</ul><div class="rowb"><button class="go" data-a="re">${x('again')}</button><button class="ln" data-a="menu">${x('menu')}</button></div>`, { re: () => this.app.playDesert(), menu: () => { this.app.idle(); U.menu(); } });
