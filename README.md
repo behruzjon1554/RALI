@@ -65,6 +65,14 @@ Ko'rinishni burish: ekranni surish. Gamepad ham ishlaydi.
 
 Har o'zgarishda `version.json` dagi `v` va `index.html` dagi `V` ni bir xil yangi qiymatga almashtir: o'yinchilarda sahifa o'zi yangilanadi.
 
+### Muxlislar (`src/fans.js`)
+
+Hamma trassa va cho'l uchun bitta tizim: yo'l chetidan 4-8 m da guruhlar, burilishlarda telefon bilan oluvchilar, ismli bannerlar, qichqiriqlar, yo'lga chiqadigan odam, urilganda ragdoll.
+
+- **O'yinchi uchun:** Sozlama → Tomoshabinlar: Ko'p / O'rtacha / Kam / O'chiq.
+- **Kodda:** `src/fans.js` boshidagi `FAN` obyekti: zichlik, ko'rinish masofasi, yo'ldan masofa, yo'lga chiqish oralig'i, jarima, muxlis ochkolari. Kiyim ranglari: `LOOK`. Joylar: `spots()` (cho'lda `desert/life.js` → `fanSpots()`).
+- **Ovoz:** `src/chant.js` ismni bir marta hisoblab saqlaydi (`chantworker.js` alohida oqimda), aniq ism brauzer TTS bilan ustiga qo'shiladi.
+
 ### Cho'l marafoni (`desert/`)
 
 Alohida rejim, faqat menyudan kirilganda yuklanadi. `stage.js`: relyef, marshrut va qum fizikasi; `worker.js`: yer bo'laklari alohida oqimda; `world.js`: ko'rinish; `game.js`: qoidalar va HUD; `text.js`: uch tildagi matnlar.

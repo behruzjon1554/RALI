@@ -42,7 +42,7 @@ export class PeerRoom extends Room {
       case 'ping': this.raw(s, { k: 'pong', t: m.t, n: this.now }); break;
       case 'pong': if (host) { const r = Date.now() - m.t; if (r >= 0 && r <= this.rtt * 1.25) { this.rtt = Math.min(this.rtt, r); this.off += (m.n + r / 2 - Date.now() - this.off) * (this.sy ? .4 : 1); this.sy = true; } } break;
       case 'p': if (typeof m.d === 'string' && m.d.length < 220 && (m.s === s || (host && !P[m.s]))) this.push(+m.s, m.d); break;
-      case 'me': if (P[s]) { this.players = { ...P, [s]: { ...P[s], ready: Number(m.o.ready ?? P[s].ready), mic: !!(m.o.mic ?? P[s].mic), title: okTitle(m.o.title ?? P[s].title), veh: KINDS.includes(m.o.veh) ? m.o.veh : P[s].veh, color: Math.max(0, Math.min(10, (m.o.color ?? P[s].color) | 0)) } }; this.emit('players'); } break;
+      case 'me': if (P[s]) { this.players = { ...P, [s]: { ...P[s], ready: Number(m.o.ready ?? P[s].ready), mic: !!(m.o.mic ?? P[s].mic), fans: Math.max(0, Math.min(9999999, (m.o.fans ?? P[s].fans) | 0)), title: okTitle(m.o.title ?? P[s].title), veh: KINDS.includes(m.o.veh) ? m.o.veh : P[s].veh, color: Math.max(0, Math.min(10, (m.o.color ?? P[s].color) | 0)) } }; this.emit('players'); } break;
       case 'meta': if (host && TRACKS.includes(m.m?.track)) { const p = this.meta; this.meta = m.m; this.emit('meta', this.meta, p); } break;
       case 'join': if (host) { this.players = { ...P, [m.s]: { ...m.p, name: cleanName(m.p.name), title: okTitle(m.p.title) } }; this.emit('players'); } break;
       case 'left': if (host && +m.s !== this.slot) this.drop(+m.s); break;
@@ -59,7 +59,7 @@ export class PeerRoom extends Room {
   drop(s) { const old = this.players[s]; if (!old) return; const k = this.con[s]; delete this.con[s]; delete this.last[s]; delete this.snap[s]; delete this.sigQ[s]; k?.c?.close(); k?.p?.close(); const n = { ...this.players }; delete n[s]; this.players = n; this.emit('left', s, old); this.migrate(); this.emit('players'); }
   migrate() { const P = this.players, m = this.meta; if (!m || this.hostSlot >= 0) return; const low = Math.min(...Object.keys(P).map(Number)), prev = m; this.meta = { ...m, host: P[low].uid }; this.rtt = 1e9; if (low === this.slot) { let i = 0; const go = () => { if (this.gone || !this.isHost) return; this.openDoor().catch(() => { if (i++ < 12) setTimeout(go, 5000); }); }; setTimeout(go, 1500); } this.emit('meta', this.meta, prev); }
   setMeta(o) { if (!this.isHost) return Promise.resolve(); const p = this.meta; this.meta = { ...p, ...o }; this.all({ k: 'meta', m: this.meta }); setTimeout(() => this.emit('meta', this.meta, p), 0); return Promise.resolve(); }
-  setMe(o) { this.players = { ...this.players, [this.slot]: { ...this.players[this.slot], ...o } }; this.all({ k: 'me', o }); this.emit('players'); return Promise.resolve(); }
+  setMe(o) { this.players = { ...this.players, [this.slot]: { ...this.players[this.slot], ...o } }; this.all({ k: 'me', o }); if (!('fans' in o)) this.emit('players'); return Promise.resolve(); }
   send(slot, v) { this.all({ k: 'p', s: slot, d: this.encode(v) }, true); }
   finish(slot, t) { this.fin = { ...this.fin, [slot]: t }; this.all({ k: 'fin', s: slot, t }); this.emit('fin'); }
   async clearRace() { this.fin = {}; this.snap = {}; this.all({ k: 'clr' }); }

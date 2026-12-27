@@ -1,0 +1,5 @@
+// lotin <-> kirill: o'zbek ovozi yo'q telefonda rus ovozi o'qishi uchun, va kirillcha ismni harflarga ajratish uchun
+const N = { 300: 'уч юз', 200: 'икки юз', 100: 'юз' }, C2 = { "o'": 'у', "g'": 'г', sh: 'ш', ch: 'ч', yo: 'ё', yu: 'ю', ya: 'я', ye: 'е' }, C1 = { a: 'а', b: 'б', d: 'д', e: 'э', f: 'ф', g: 'г', h: 'х', i: 'и', j: 'ж', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'п', q: 'к', r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', x: 'х', y: 'й', z: 'з' };
+export const cyr = s => s.toLowerCase().replace(/\d+/g, d => N[d] || d).replace(/o'|g'|sh|ch|yo|yu|ya|ye/g, m => C2[m]).replace(/[a-z]/g, c => C1[c] || c);
+const L1 = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 's', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: "o'", қ: 'q', ғ: 'g', ҳ: 'h' };
+export const lat = s => s.toLowerCase().replace(/[‘’`ʻʼ]/g, "'").replace(/[а-яёўқғҳ]/g, c => L1[c] ?? c).normalize('NFD').replace(/[\u0300-\u036f]/g, '');

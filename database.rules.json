@@ -29,6 +29,7 @@
             "mic": { ".validate": "newData.isBoolean()" },
             "title": { ".validate": "newData.isString() && newData.val().length <= 12" },
             "veh": { ".validate": "newData.isString() && newData.val().length <= 12" },
+            "fans": { ".validate": "newData.isNumber()" },
             "$x": { ".validate": false }
           }
         },

@@ -11,5 +11,4 @@ export const inM = m => (IN[lang()] || IN.en)(m);
 const W = { uz: ['', 'bir', 'ikki', 'uch', "to'rt", 'besh', 'olti'], ru: ['', 'один', 'два', 'три', 'четыре', 'пять', 'шесть'], en: ['', 'one', 'two', 'three', 'four', 'five', 'six'] };
 export const num = n => (W[lang()] || W.en)[n] || n;
 // o'zbek ovozi yo'q telefonda rus ovozi o'qishi uchun kirillcha yozuv
-const N = { 300: 'уч юз', 200: 'икки юз', 100: 'юз' }, C2 = { "o'": 'у', "g'": 'г', sh: 'ш', ch: 'ч', yo: 'ё', yu: 'ю', ya: 'я', ye: 'е' }, C1 = { a: 'а', b: 'б', d: 'д', e: 'э', f: 'ф', g: 'г', h: 'х', i: 'и', j: 'ж', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'п', q: 'к', r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', x: 'х', y: 'й', z: 'з' };
-export const cyr = s => s.toLowerCase().replace(/\d+/g, d => N[d] || d).replace(/o'|g'|sh|ch|yo|yu|ya|ye/g, m => C2[m]).replace(/[a-z]/g, c => C1[c] || c);
+export { cyr } from '../src/translit.js';
