@@ -58,6 +58,8 @@ const so = {};
 export function settle(v, T, dt) {
   // havoda va qo'nishda kuzov qiyaligi yerga moslashadi: ag'darilish kamayadi
   if (v.speed > 8 && v.R[4] > .1) { T.surface(v.p[0] + v.v[0] * .35, v.p[2] + v.v[2] * .35, so); const R = v.R, k = (v.nC < 3 ? 9 : 4) * dt, ax = R[4] * so.nz - R[7] * so.ny, ay = R[7] * so.nx - R[1] * so.nz, az = R[1] * so.ny - R[4] * so.nx, f = v.nC < 3 ? Math.max(0, 1 - dt * 1.6) : 1; v.w[0] = v.w[0] * f + ax * k; v.w[1] += ay * k * .2; v.w[2] = v.w[2] * f + az * k; }
+  // uchib ketmaydi: havoda tezda yerga tortiladi, do'nglik ustida esa g'ildirak yerdan oson uzilmaydi
+  if (v.speed > 8 && v.R[4] > .3) { T.surface(v.p[0], v.p[2], so); const hgt = v.p[1] - so.h, up = v.v[0] * so.nx + v.v[1] * so.ny + v.v[2] * so.nz; if (v.nC < 4) v.v[1] -= dt * (v.fly > .12 ? 48 : 26); if (hgt < 1.8 && up > 0) { const k = Math.min(up, dt * 70); v.v[0] -= so.nx * k; v.v[1] -= so.ny * k; v.v[2] -= so.nz * k; } }
   if (v.nC === 0) { v.fly = (v.fly || 0) + dt; } else { if (v.fly > .12) v.setT = .7; v.fly = 0; } if ((v.setT = (v.setT || 0) - dt) <= 0) return; T.surface(v.p[0], v.p[2], so); if (v.p[1] - so.h > 1.1) return; const n = v.v[0] * so.nx + v.v[1] * so.ny + v.v[2] * so.nz; if (n > .2) { const k = (n - .2) * Math.min(1, dt * 14); v.v[0] -= so.nx * k; v.v[1] -= so.ny * k; v.v[2] -= so.nz * k; } }
 // yumshoq qum: tik joyga tezlik bilan chiqiladi, sekin kirsang g'ildirak botadi. v.bog 0..1 (1 = botdi)
 export function sand(v, T, dt, gas) {

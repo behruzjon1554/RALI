@@ -96,5 +96,5 @@ function dom(g) {
 }
 export async function enter(app) {
   let g = app.desert; if (!g) { const base = app.game; g = app.desert = new DesertGame(base); g.app = app; base.clearCars(); base.world?.dispose(); base.world = null; app.game = g; app.resize(); dom(g); await g.load('dunes', p => app.progress(.05 + p * .9, 'building')); }
-  g.menuCam = false; g.start(); app.playing = true; app.ui.view = null; app.ui.clear(); app.ui.hud(true); app.input.layout(true); app.input.calibrate(); document.body.classList.add('desert', 'drive'); g.placeCam(0, true); g.world.updateVeg(g.cam); g.render(0); g.fs = []; $('load').classList.add('off');
+  g.menuCam = false; app.sound.engine(veh()); g.start(); app.playing = true; app.ui.view = null; app.ui.clear(); app.ui.hud(true); app.input.layout(true); app.input.calibrate(); document.body.classList.add('desert', 'drive'); g.placeCam(0, true); g.world.updateVeg(g.cam); g.render(0); g.fs = []; $('load').classList.add('off');
 }
