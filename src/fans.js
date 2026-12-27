@@ -7,8 +7,6 @@ import { mulberry, smooth } from './track.js';
 import { settings } from './settings.js';
 import { t, lang } from './i18n.js';
 import { stats, saveP, myName } from './progress.js';
-import { Chants } from './chant.js';
-import { cyr } from './translit.js';
 // ==== sozlamalar: shu yerdan o'zgartiriladi ====
 export const FAN = {
   density: { high: 1, mid: .65, low: .35, off: 0 },              // Sozlama -> Tomoshabinlar
@@ -121,7 +119,7 @@ export class Fans {
       if (!G.P.length) continue; for (const q of G.P) { G.x += q.x / G.P.length; G.y += q.y / G.P.length; G.z += q.z / G.P.length; } G.R = 0; for (const q of G.P) G.R = Math.max(G.R, Math.hypot(q.x - G.x, q.z - G.z)); this.groups.push(G);
     } this.total = this.groups.reduce((a, b) => a + b.P.length, 0);
   }
-  reset() { for (const G of this.groups) { G.cool = 0; for (const q of G.P) q.out = false; } this.actors = []; this.dolls = []; this.hits = 0; this.pen = 0; this.lastHit = -9; this.nextCross = 14 + Math.random() * 14; this.t = 0; this.dirty = true; this.sayT = 0; this.shoutT = 0; this.limb.count = 0; this.lv = crowdLevel(this.g.q); this.dens = FAN.density[this.lv]; this.sig = ''; this.pop = []; }
+  reset() { for (const G of this.groups) { G.cool = 0; for (const q of G.P) q.out = false; } this.actors = []; this.dolls = []; this.hits = 0; this.pen = 0; this.lastHit = -9; this.nextCross = 14 + Math.random() * 14; this.t = 0; this.dirty = true; this.shoutT = 0; this.limb.count = 0; this.lv = crowdLevel(this.g.q); this.dens = FAN.density[this.lv]; this.sig = ''; this.pop = []; }
   // ---- poygachilar: ismi, rangi, muxlislari ----
   sync() {
     const g = this.g, sig = g.cars.map(c => c.slot + c.name + c.color).join('|') + settings.name + lang(); if (sig === this.sig) return; this.sig = sig; const old = new Map(this.racers.map(r => [r.slot, r])); this.racers = g.cars.map(c => { const nm = (c.me ? settings.name || c.name || myName() : c.name) || 'Lokdrift', o = old.get(c.slot), k = new THREE.Color(c.color); return { slot: c.slot, name: nm, color: c.color, lin: [k.r, k.g, k.b], me: !!c.me, bot: !c.me && !c.remote, n: o ? o.n : c.me ? stats.fanN || 800 : 620 + hash(nm) % 900, place: c.place || 0, n0: 0 }; }).slice(0, 6); for (const r of this.racers) r.n0 = r.n; this.paint(); this.dirty = true;
@@ -166,7 +164,7 @@ export class Fans {
   }
   knock(c, a, src, side) {
     const g = this.g, v = c.v, sp = v.speed, R = v.R, k = Math.min(8.5, 2.6 + sp * .10); if (src) { src.out = true; this.dirty = true; } if (this.dolls.length < 6) this.dolls.push(new Doll({ ...a, src, h: a.h || 1 }, R[0] * side * k + v.v[0] * .30, 2.4 + Math.min(3, sp * .055), R[6] * side * k + v.v[2] * .30, sp)); else if (src) setTimeout(() => { src.out = false; this.dirty = true; }, 5000);
-    this.add(c.slot, 'hit'); if (!c.me) return; for (let i = 0; i < 3; i += 1) if (i !== 1) v.v[i] *= FAN.slow; g.sound.hit(.45, 210, .22); g.sound.play3?.(g.sound.chants?.cheer(4), 0, .5); g.shake = Math.max(g.shake, .5); navigator.vibrate?.(90); if (g.state !== 'race') return; this.hits++; if (this.t - this.lastHit < 1) return; this.lastHit = this.t; this.pen += FAN.penalty; if (g.mode !== 'net') g.clock += FAN.penalty; g.badN++; g.ui.note('fanHit', 'bad'); g.ui.noteT = 2.4;
+    this.add(c.slot, 'hit'); if (!c.me) return; for (let i = 0; i < 3; i += 1) if (i !== 1) v.v[i] *= FAN.slow; g.sound.hit(.45, 210, .22); g.shake = Math.max(g.shake, .5); navigator.vibrate?.(90); if (g.state !== 'race') return; this.hits++; if (this.t - this.lastHit < 1) return; this.lastHit = this.t; this.pen += FAN.penalty; if (g.mode !== 'net') g.clock += FAN.penalty; g.badN++; g.ui.note('fanHit', 'bad'); g.ui.noteT = 2.4;
   }
   // ---- muxlislar soni: quvib o'tish hamma poygachi uchun, qolgan voqealar game.js dan keladi ----
   points(dt, run) {
@@ -175,12 +173,11 @@ export class Fans {
   }
   num() { const m = this.racers.find(r => r.me); return m ? Math.round(m.n) : 0; }
   finish() { const m = this.racers.find(r => r.me); if (!m) return; const p = this.g.me.place || 1; this.add(m.slot, p === 1 && this.g.cars.length > 1 ? 'win' : 'finish'); stats.fanN = Math.round(m.n); this.gained = m.n - m.n0; saveP(); }
-  // ---- ovoz: eng yaqin 1-2 guruh; olomon shovqini + ism; hammasi yo'nalish va masofa bilan ----
+  // ---- ovoz: eng yaqin 1-2 guruh; olomon shovqini va chapak, yo'nalish va masofa bilan ----
   voices(dt, run) {
-    const g = this.g, S = g.sound; if (!S.ok) return; S.chants = S.chants || new Chants(S.ctx); if (this.cs !== this.sig) { this.cs = this.sig; S.chants.prepare(this.racers.map(r => r.name)); } const C = g.cam, e = C.matrixWorldInverse.elements, near = [], pan = (x, y, z) => { const X = e[0] * x + e[4] * y + e[8] * z + e[12], Z = e[2] * x + e[6] * y + e[10] * z + e[14]; return cl(X / (Math.hypot(X, Z) + 4), -1, 1); }; const D0 = g.desert ? 95 : 62; for (const G of this.groups) { G.cool -= dt; const d = Math.hypot(G.x - C.position.x, G.z - C.position.z) - G.R * .5; if (d < D0) near.push([Math.max(1, d), G]); } near.sort((a, b) => a[0] - b[0]); near.length = Math.min(2, near.length); let vol = 0, pn = 0; for (const [d, G] of near) { const k = (1 - d / D0) ** 1.6 * Math.min(1, .4 + G.P.length * this.dens / 16); vol += k; pn += pan(G.x, G.y, G.z) * k; } S.crowdAt(Math.min(1.1, vol), vol ? pn / vol : 0); S.follow3?.(dt, (s) => { const G = s.G, d = Math.hypot(G.x - C.position.x, G.z - C.position.z); return [Math.max(0, 1 - d / (D0 * 1.35)) ** 1.4, pan(G.x, G.y, G.z)]; });
-    if (!run || (this.shoutT -= dt) > 0) return; for (const [d, G] of near) { if (G.cool > 0) continue; let best = null, bd = 1e9; for (const c of g.cars) { const q = Math.hypot(c.v.p[0] - G.x, c.v.p[2] - G.z); if (q < bd) { bd = q; best = c; } } if (bd > (g.desert ? 70 : 42)) continue; const r = this.racers.find(x => x.slot === best.slot); if (!r) continue; G.cool = 5 + Math.random() * 3; this.shoutT = .9 + Math.random() * .8; const kk = Math.random() * 3 | 0, nb = S.chants.name(r.name, kk) || S.chants.name(r.name, (kk + 1) % 3); S.play3(nb, 0, .85, G, .92 + Math.random() * .18); S.play3(S.chants.cheer(Math.random() * 4 | 0), .25 + Math.random() * .5, .40, G, .9 + Math.random() * .25); if (d < 34 && this.t - this.sayT > 7) this.tts(r.name, d / D0); break; }
+    const g = this.g, S = g.sound; if (!S.ok) return; const C = g.cam, e = C.matrixWorldInverse.elements, near = [], pan = (x, y, z) => { const X = e[0] * x + e[4] * y + e[8] * z + e[12], Z = e[2] * x + e[6] * y + e[10] * z + e[14]; return cl(X / (Math.hypot(X, Z) + 4), -1, 1); }; const D0 = g.desert ? 95 : 62; for (const G of this.groups) { G.cool -= dt; const d = Math.hypot(G.x - C.position.x, G.z - C.position.z) - G.R * .5; if (d < D0) near.push([Math.max(1, d), G]); } near.sort((a, b) => a[0] - b[0]); near.length = Math.min(2, near.length); let vol = 0, pn = 0; for (const [d, G] of near) { const k = (1 - d / D0) ** 1.6 * Math.min(1, .4 + G.P.length * this.dens / 16); vol += k; pn += pan(G.x, G.y, G.z) * k; } S.crowdAt(Math.min(1.1, vol), vol ? pn / vol : 0); S.follow3?.(dt, (s) => { const G = s.G, d = Math.hypot(G.x - C.position.x, G.z - C.position.z); return [Math.max(0, 1 - d / (D0 * 1.35)) ** 1.4, pan(G.x, G.y, G.z)]; });
+    // chapak: mashina o'tayotganda eng yaqin guruhdan
+    if (!run || (this.shoutT -= dt) > 0) return; for (const [d, G] of near) { if (G.cool > 0 || !g.cars.some(c => Math.hypot(c.v.p[0] - G.x, c.v.p[2] - G.z) < (g.desert ? 70 : 42))) continue; G.cool = 4 + Math.random() * 3; this.shoutT = .8; S.play3(S.claps(), 0, .5, G, .9 + Math.random() * .25); break; }
   }
-  // aniq ism: brauzerning o'z ovozi (tayyor gap qayta ishlatiladi), shturman gapirayotganda jim turadi
-  tts(nm, far) { const W = window.speechSynthesis; if (!W || W.speaking || W.pending || settings.crowdVoice === false) return; const vo = this.g.sound.voice?.(); if (!vo) return; this.sayT = this.t; const K = nm + (Math.random() * 3 | 0); this.ut = this.ut || new Map(); let u = this.ut.get(K); if (!u) { const n = vo[1] === 'cyr' ? cyr(nm) : nm, i = this.ut.size % 3; u = new SpeechSynthesisUtterance([`${n}! ${n}!`, `${n}! ${n}! ${n}!`, `${n}!`][i]); if (vo[0]) { u.voice = vo[0]; u.lang = vo[0].lang; } u.rate = [1.15, 1.45, .95][i]; u.pitch = [1.5, 1.15, 1.75][i]; this.ut.set(K, u); } u.volume = cl(settings.volume * (1 - far) * .8, 0, 1); W.speak(u); }
   dispose() { for (const b of [this.near, this.far, this.act, this.flags, this.bans]) { b.g.dispose(); b.m.material.dispose(); b.m.removeFromParent(); } this.dep?.dispose(); this.tex.dispose(); this.limb.geometry.dispose(); this.limb.material.dispose(); this.limb.removeFromParent(); }
 }
