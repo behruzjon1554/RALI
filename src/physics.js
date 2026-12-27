@@ -2,18 +2,18 @@
 import { FLEET_DATA } from './fleet.js';
 const G = 9.81, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const GEARS = [44, 74, 108, 146, 182, 214];       // har uzatmaning eng yuqori tezligi, km/soat
-export const CAR = { id: 'car', mass: 1020, Ix: 1250, Iy: 1180, Iz: 460, power: 97000, fmax: 5300, drag: .436, roll: 175, hx: .70, hz: 1.19, R: .30, top: .60, rest: .36, kS: 30000, cS: 2700, maxSteer: .62,
+export const CAR = { id: 'car', mass: 1020, Ix: 1250, Iy: 1180, Iz: 460, power: 97000, fmax: 5300, drag: .335, vmax: 235, roll: 175, hx: .70, hz: 1.19, R: .30, top: .60, rest: .36, kS: 30000, cS: 2700, maxSteer: .62,
   gears: GEARS, wb: 2.38, wy: [.10, .50], bump: .20, ly: .319, sink: 1.05, body: { x: .72, z: [-1.7, 0, 1.7], top: 1.38, bot: .20 }, bx: .80, bz: 1.80, cz: [-1.05, 0, 1.05], cr: .78 };
 // ralli-reyd yuk mashinasi: og'ir, uzun osma, katta g'ildirak - qumda kam botadi (sink), lekin burilishda og'irroq
 export const TRUCK = { id: 'truck', mass: 2300, Ix: 4200, Iy: 6400, Iz: 1500, power: 275000, fmax: 14200, vmax: 230, drag: 1.15, roll: 430, agil: 1.02, mu: .97, steerRate: 10, hx: 1.0, hz: 2.0, R: .62, top: 1.07, rest: .56, kS: 52000, cS: 9600, maxSteer: .62,
   gears: [48, 82, 118, 156, 194, 232], wb: 4.0, wy: [.36, .86], bump: .34, ly: .45, sink: .22, body: { x: 1.15, z: [-3.2, 0, 3.2], top: 2.9, bot: .55 }, bx: 1.25, bz: 3.45, cz: [-2.6, -1.3, 0, 1.3, 2.6], cr: 1.22 };
 // trophy truck (Baja pikap): yengilroq va chaqqon, juda uzun osma, qumda yaxshi; eng tez cho'l mashinasi
-export const TROPHY = { id: 'trophy', mass: 1750, Ix: 2100, Iy: 2900, Iz: 800, power: 182000, fmax: 9400, drag: .80, roll: 300, agil: .96, mu: .96, sandGrip: 1.06, hx: .95, hz: 1.5, R: .52, top: .91, rest: .50, kS: 38000, cS: 6300, maxSteer: .60,
+export const TROPHY = { id: 'trophy', mass: 1750, Ix: 2100, Iy: 2900, Iz: 800, power: 182000, fmax: 9400, drag: .60, vmax: 245, roll: 300, agil: .96, mu: .96, sandGrip: 1.06, hx: .95, hz: 1.5, R: .52, top: .91, rest: .50, kS: 38000, cS: 6300, maxSteer: .60,
   gears: [46, 78, 112, 148, 182, 212], wb: 3.0, wy: [.22, .80], bump: .32, ly: .36, sink: .38, body: { x: .95, z: [-2.5, 0, 2.5], top: 1.95, bot: .45 }, bx: 1.05, bz: 2.75, cz: [-1.9, -.65, .65, 1.9], cr: .98, droop: .14 };
 TRUCK.sandGrip = 1.08; TRUCK.droop = .10; TRUCK.sandPow = 1.22; TROPHY.sandPow = 1.10; export const SPECS = { car: CAR, trophy: TROPHY, truck: TRUCK };
 // garajdagi qo'shimcha transportlar: o'lcham va asosiy ko'rsatkichlardan to'liq fizika
 for (const [id, d] of Object.entries(FLEET_DATA)) { const p = d.phys, m = p.mass, K = m / 1020, L = d.L, w = d.hw / .81, tv = Math.pow(p.trav, .6);
-  SPECS[id] = { id, mass: m, Ix: 1250 * K * w * w, Iy: 1180 * K * (L / 3.65) ** 2, Iz: 460 * K * w * w, power: p.power, fmax: p.fmax, drag: p.drag, roll: 175 * K, agil: p.agil, mu: p.mu, sandGrip: p.sandGrip || 1, hx: d.hx, hz: d.hz, R: d.R, rest: p.rest, kS: p.kS, cS: p.cS * (d.R >= .38 ? 1.4 : 1), top: d.R + p.rest - m * G / 4 / p.kS, maxSteer: p.steer,
+  SPECS[id] = { id, mass: m, Ix: 1250 * K * w * w, Iy: 1180 * K * (L / 3.65) ** 2, Iz: 460 * K * w * w, power: p.power, fmax: p.fmax, drag: p.drag * (p.top > 200 ? .76 : .9), vmax: p.top > 200 ? 250 : 230, roll: 175 * K, agil: p.agil, mu: p.mu, sandGrip: p.sandGrip || 1, hx: d.hx, hz: d.hz, R: d.R, rest: p.rest, kS: p.kS, cS: p.cS * (d.R >= .38 ? 1.4 : 1), top: d.R + p.rest - m * G / 4 / p.kS, maxSteer: p.steer,
     gears: GEARS.map(g => Math.round(g * p.top / 214)), wb: 2 * d.hz, wy: [d.R - .2 * tv, d.R + .2 * tv], bump: .20 * Math.sqrt(p.trav), ly: .319 + (d.R - .3) * .4, sandPow: p.sink < .6 ? 1.06 : 1, sink: p.sink, droop: .02 + .055 * (p.trav - .8), body: { x: d.hw - .08, z: [-(L / 2 - .35), 0, L / 2 - .35], top: d.zt, bot: d.zb + .05 }, bx: d.hw + d.flare * .5, bz: L / 2, cz: [-L * .3, 0, L * .3], cr: d.hw + .05 }; }
 export const KINDS = Object.keys(SPECS);
 const slipCurve = a => { a = Math.abs(a); return a < .17 ? Math.sin(a / .17 * Math.PI / 2) : Math.max(.80, 1 - (a - .17) * .42); };
@@ -24,7 +24,7 @@ export class Vehicle {
   constructor(track, spec = CAR) {
     this.track = track; this.C = spec; this.p = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.v = [0, 0, 0]; this.w = [0, 0, 0];
     this.steer = 0; this.throttle = 0; this.brake = 0; this.hand = 0; this.inSteer = 0;
-    this.gear = 1; this.rpm = 900; this.shift = 0; this.speed = 0; this.vf = 0; this.vr = 0; this.air = 0; this.impact = 0; this.impactAcc = 0; this.landing = 0; this.surf = { d: 0, lat: 0, s: 0, i: 0 }; this.offroad = 0; this.power = 1; this.grip = 1; this.upside = 0; this.colliders = null;
+    this.gear = 1; this.rpm = 900; this.shift = 0; this.speed = 0; this.vf = 0; this.vr = 0; this.air = 0; this.impact = 0; this.impactAcc = 0; this.landing = 0; this.surf = { d: 0, lat: 0, s: 0, i: 0 }; this.offroad = 0; this.power = 1; this.grip = 1; this.upside = 0; this.assist = false; this.colliders = null;
     this.wheels = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => ({ sx, sz, comp: 0, y: 0, spin: 0, om: 0, fz: 0, slip: 0, contact: false, d: 0, gx: 0, gy: 0, gz: 0 }));
     this.R = new Float64Array(9); this.rot();
   }
@@ -92,13 +92,21 @@ export class Vehicle {
     const S = this.inSteer, aS = Math.abs(S), { v, w, R } = this, hb = this.hand > .5, g = this.grip; if (vf < 1) { this.drift = 0; const yr = w[0] * R[1] + w[1] * R[4] + w[2] * R[7]; yawTorque(this.C.Iy * (-vf * Math.tan(this.steer) / this.C.wb - yr) * 6 * gnd); return; }
     // drift holati: qo'l tormozi yoki katta burchak + gaz bilan yoqiladi, rul qo'yib yuborilsa so'nadi
     let D = this.drift || 0; if (hb && vf > 6 && aS > .2) D += 7 * dt; else if (Math.abs(beta) > .30 && this.throttle > .4 && aS > .35 && beta * S < 0) D += 1.6 * dt; else D -= (aS < .2 ? 3.2 : .9) * dt; D = this.drift = clamp(D, 0, 1);
+    // tezlikka mos burilish: sekinda chaqqon, tezda ham yo'lda ushlaydigan yon kuch (18 -> 32 m/s2)
+    const latA = 18.5 + clamp(vf - 18, 0, 50) * .27; let lane = 0; const T = this.track;
+    if (this.assist && T.v) lane = this.help(dt, vf, sp, latA, g, D, hb, gnd);
     const ag = this.C.agil || 1, yMax = Math.min(vf * .32, 2.5, 46 / (vf + 7)) * (1 + .22 * D) * ag, bMax = .50 + .42 * D, yr = w[0] * R[1] + w[1] * R[4] + w[2] * R[7], over = clamp((Math.abs(beta) - bMax) * 3, 0, 1.4) * Math.sign(beta), rec = -beta * (3.4 - 2.9 * Math.min(1, aS * 1.6)); // rul qo'yilsa mashina o'zi to'g'rilanadi
-    yawTorque(this.C.Iy * clamp(-S * yMax + rec - over * 2.4 - yr, -5, 5) * 13 * gnd);
+    yawTorque(this.C.Iy * clamp(-S * yMax + lane + rec - over * 2.4 - yr, -5, 5) * 13 * gnd);
     // harakat yo'nalishini mashina qaragan tomonga burish: tezlik yo'qolmaydi, burilish radiusi kichrayadi
-    const rate = Math.min(Math.abs(beta) * (2.9 - .9 * D), 18.5 * g * ag / Math.max(vf, 5)) * (.35 + .65 * road) * gnd, d = Math.sign(beta) * Math.min(Math.abs(beta), rate * dt), c = Math.cos(d), n = Math.sin(d), pf = vf * c + vr * n, pr = vr * c - vf * n; for (let i = 0; i < 3; i++) v[i] += f[i] * (pf - vf) + r[i] * (pr - vr);
+    const rate = Math.min(Math.abs(beta) * (2.9 - .9 * D), latA * g * ag / Math.max(vf, 5)) * (.35 + .65 * road) * gnd, d = Math.sign(beta) * Math.min(Math.abs(beta), rate * dt), c = Math.cos(d), n = Math.sin(d), pf = vf * c + vr * n, pr = vr * c - vf * n; for (let i = 0; i < 3; i++) v[i] += f[i] * (pf - vf) + r[i] * (pr - vr);
     if (Math.abs(beta) > .18 && this.throttle > .3 && sp > 5) { const a = 3.4 * this.throttle * Math.min(1, (Math.abs(beta) - .18) * 4) * road * dt / sp; for (let i = 0; i < 3; i++) v[i] += v[i] * a; }
-    // burilishga juda tez kirsa, rul bosilganda yengil avto-tormoz
-    const T = this.track; if (T.v && aS > .55) { const q = Math.min(T.n - 1, Math.floor((this.surf.s + vf * .55) / 2)), lim = Math.sqrt(16.5 * g / Math.max(1e-3, Math.abs(T.k[q]))); if (vf > lim) { const a = Math.min(9, (vf - lim) * 1.6) * dt / sp; for (let i = 0; i < 3; i++) v[i] -= v[i] * a; } }
+  }
+  // burilish yordami: 1) oldindagi burilishga sig'adigan tezlikkacha o'zi sekinlashadi, 2) yo'l chetiga olib ketayotganda yumshoq qaytaradi
+  help(dt, vf, sp, latA, g, D, hb, gnd) {
+    const T = this.track, S = this.surf, v = this.v; if (S.d > T.half + 7 || vf < 8) return 0; const DEC = 13; let lim = 1e9; const far = Math.min(190, vf * vf / (2 * DEC) + vf * .35);
+    for (let d = 0; d < far; d += 5) { const k = Math.abs(T.k[Math.min(T.n - 1, Math.floor((S.s + d) / 2))]); if (k < .003) continue; const l = Math.sqrt(latA * .80 * g / k + 2 * DEC * Math.max(0, d - vf * .12)); if (l < lim) lim = l; }
+    if (vf > lim && gnd > .2) { const a = Math.min(15, (vf - lim) * 3.2) * dt / sp; for (let i = 0; i < 3; i++) v[i] -= v[i] * a; }
+    if (hb || D > .5) return 0; const q = Math.min(T.n - 1, Math.floor((S.s + vf * .25) / 2)), h = T.h[q], vl = v[0] * Math.cos(h) + v[2] * Math.sin(h), lp = S.lat + vl * .55, e = T.half * .62, o = lp > e ? lp - e : lp < -e ? lp + e : 0; return clamp(o * .16, -.55, .55) * clamp((vf - 8) / 10, 0, 1);
   }
   hitCircle(cx, cz, rad, rest = .22, vx0 = 0, vz0 = 0, mshare = 1) { // XZ tekislikda quti-aylana
     const { p, R, v, w } = this, dx = cx - p[0], dz = cz - p[2]; const C = this.C; if (dx * dx + dz * dz > (C.bz + .3 + rad) ** 2) return 0; let rx = R[0], rz = R[6], l = 1 / Math.hypot(rx, rz); rx *= l; rz *= l; let bx = -rz, bz = rx; // orqa yo'nalish ~ +Z lokal
