@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { settings, save, params, PRESETS, autoQuality, isTouch, view } from './settings.js';
+import { settings, save, params, PRESETS, autoQuality, isTouch, iosWeb, view } from './settings.js';
 import { t, setLang } from './i18n.js';
 import { loadAssets } from './assets.js';
 import { Game } from './game.js';
@@ -14,8 +14,9 @@ const app = window.ralli = { settings, params };
 class App {
   async boot() {
     this.input = new Input(); this.sound = new Sound(settings); this.ui = new UI(this); view.update(); check(); this.ui.texts(); this.progress(0, 'loading');
-    await loadCars(); if (!KINDS.includes(settings.vehicle)) settings.vehicle = 'car'; await this.graphics(); await document.fonts?.load("italic 900 40px Rubik").catch(() => { }); addEventListener('resize', () => this.resize()); this.input.on.KeyC = () => this.camera(); this.input.on.KeyR = () => this.game.state === 'race' && this.game.reset(); this.input.on.Escape = () => this.ui.pause(); document.addEventListener('visibilitychange', () => { if (document.hidden && this.playing && this.game.mode !== 'net') this.ui.pause(true); });
-    await this.menuScene(); if (await this.bench()) return; $('load').classList.add('off'); const j = params.get('room'); const open = () => j ? this.ui.online(j.toUpperCase().slice(0, 5)) : this.ui.menu(); if (isTouch && window.ralliFS && !document.fullscreenElement && !params.get('manual')) this.ui.splash(open); else open(); this.back(); this.last = performance.now(); if (params.get('manual')) { app.app = this; app.ready = true; return; } app.app = this; app.ready = true; requestAnimationFrame(x => this.loop(x));
+    await loadCars(); if (!KINDS.includes(settings.vehicle)) settings.vehicle = 'car'; await this.graphics(); await document.fonts?.load("italic 900 40px Rubik").catch(() => { }); addEventListener('resize', () => this.resize()); for (const e of ['orientationchange', 'focusout', 'pageshow']) addEventListener(e, () => { for (const d of [60, 400, 1100]) setTimeout(() => this.resize(), d); });   // iOS o'lchamni kechikib beradi
+    this.input.on.KeyC = () => this.camera(); this.input.on.KeyR = () => this.game.state === 'race' && this.game.reset(); this.input.on.Escape = () => this.ui.pause(); document.addEventListener('visibilitychange', () => { if (document.hidden && this.playing && this.game.mode !== 'net') this.ui.pause(true); });
+    await this.menuScene(); if (await this.bench()) return; $('load').classList.add('off'); const j = params.get('room'); const open = () => j ? this.ui.online(j.toUpperCase().slice(0, 5)) : this.ui.menu(); if (isTouch && window.ralliFS && !document.fullscreenElement && !params.get('manual')) this.ui.splash(open); else if (iosWeb && !sessionStorage.getItem('ralli.ios')) this.ui.iosFull(open); else open(); this.back(); this.last = performance.now(); if (params.get('manual')) { app.app = this; app.ready = true; return; } app.app = this; app.ready = true; requestAnimationFrame(x => this.loop(x));
   }
   progress(p, k) { $('load').classList.remove('off'); $('loadT').textContent = t(k); $('loadB').firstElementChild.style.transform = `scaleX(${p})`; }
   async graphics() {
