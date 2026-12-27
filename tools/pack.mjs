@@ -37,5 +37,5 @@ async function veg() {
   const d = await io.read(`${RAW}/veg.glb`); await d.transform(dedup(), prune({keepAttributes:true}), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14, quantizeTexcoord: 14, quantizeNormal: 8 })); await io.write(`${OUT}/veg.glb`, d);
 }
 const only = process.argv[4];
-if (only === 'truck') { for (const l of [0, 1, 2]) await car(l, 'truck'); }
+if (only) { for (const l of [0, 1, 2]) await car(l, only); }
 else { await car(0); await car(1); await car(2); await veg(); }

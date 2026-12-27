@@ -21,7 +21,7 @@ export async function ensureAssets(a, renderer, q, need, onp = () => { }) {
   const kl = () => k2 = k2 || new KTX2Loader().setTranscoderPath(new URL('../vendor/three/jsm/libs/basis/', import.meta.url).href).detectSupport(renderer);
   const once = (key, f) => { if (!a.extra[key]) a.extra[key] = f().catch(e => { delete a.extra[key]; throw e; }); jobs.push(a.extra[key]); };
   const ktx = (n, srgb, wrap) => kl().loadAsync(base + 'textures/' + n + '.ktx2').then(t => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; a.tex[n] = t; });
-  if (need.truck) once('truck', async () => { const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), [m, l] = await Promise.all([q.lite ? 'truck_m' : 'truck', 'truck_lod'].map(n => gl.loadAsync(base + 'models/' + n + '.glb'))); await ktx('truck_livery', true); a.models.truck = m.scene; a.models.truck_lod = l.scene; });
+  for (const k of new Set(need.models || [])) if (k && k !== 'car') once(k, async () => { const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), [m, l] = await Promise.all([q.lite ? k + '_m' : k, k + '_lod'].map(n => gl.loadAsync(base + 'models/' + n + '.glb'))); await ktx(k + '_livery', true); a.models[k] = m.scene; a.models[k + '_lod'] = l.scene; });
   if (need.desert) once('desert', async () => { const L = []; for (const n of ['sand', 'dune']) { L.push(ktx(n + '_ch', true, true)); if (q.groundNormals === 1 || (q.groundNormals && n === 'sand')) L.push(ktx(n + '_nra', false, true)); } await Promise.all(L); for (const n of ['sand', 'dune']) a.tex[n + '_nra'] = a.tex[n + '_nra'] || a.tex.rock_nra; });
   if (!jobs.length) return; onp(.02); await Promise.all(jobs); k2?.dispose();
 }

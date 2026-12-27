@@ -97,3 +97,4 @@ em.x2,.coin em,.cg em,.strk em{font-style:normal;font-weight:900;background:var(
 .cols3{grid-template-columns:repeat(4,minmax(0,1fr));gap:.6em}
 .tracks{grid-template-columns:repeat(4,1fr)}
 .tk.desert canvas{background:#4a3520}.rk.desert{border-color:#d9934f}
+.vh{grid-template-columns:repeat(3,1fr)}

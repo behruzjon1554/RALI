@@ -8,6 +8,7 @@ const A = V(0, Math.cos(66 * RAD), Math.sin(66 * RAD)), YW = V(0, Math.sin(66 * 
 // ko'rinish o'lchamlari: g'ildirak (hx,R,hz), salon siljishi O (three: y yuqori, -z old), vinil joylari (atlas px), kameralar
 export const VIEWS = {
   car: { model: 'car', livery: 'livery', hx: .70, R: .30, hz: 1.19, O: V(0, 0, 0), vin: [[1129, 174, 350, 65.4], [552, 634, 350, 65.4], [72, 1819, 336, 62]], blob: [2.5, 4.7], dirt: 1, hood: V(0, 1.20, -.98), chase: [4.6, 1.75, .95], orbit: [5.6, 1.25, .75], exh: V(.44, .34, 2.15), mir: V(0, 1.22, 1.9) },
+  trophy: { model: 'trophy', livery: 'trophy_livery', hx: .95, R: .52, hz: 1.5, O: V(0, .50, -.05), vin: [[570, 166, 330, 62], [556, 526, 330, 62], [768, 824, 330, 62]], blob: [2.9, 5.9], dirt: .62, hood: V(0, 1.62, -1.85), chase: [6.4, 2.45, 1.3], orbit: [7.4, 1.6, 1.0], exh: V(.45, .72, 2.68), mir: V(0, 1.65, 2.9) },
   truck: { model: 'truck', livery: 'truck_livery', hx: 1.0, R: .62, hz: 2.0, O: V(0, 1.05, -2.0), vin: [[732, 1153, 380, 71], [1272, 1153, 380, 71], [1223, 97, 380, 71]], blob: [3.4, 7.4], dirt: .42, hood: V(0, 3.22, -3.3), chase: [8.4, 3.3, 1.9], orbit: [9.2, 2.2, 1.5], exh: V(-1.12, 3.0, -1.0), mir: V(0, 2.4, 3.6) },
 };
 export const COLORS = [0xc20710, 0x0b4fc4, 0xf0a800, 0x0d8a45, 0x0a8f96, 0x6a1fb0, 0xf05a00, 0xe8e6df, 0x121416, 0x9aa3ab, 0xe0318c];

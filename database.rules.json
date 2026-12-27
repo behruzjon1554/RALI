@@ -28,7 +28,7 @@
             "ready": { ".validate": "newData.isNumber()" },
             "mic": { ".validate": "newData.isBoolean()" },
             "title": { ".validate": "newData.isString() && newData.val().length <= 12" },
-            "veh": { ".validate": "newData.val() === 'car' || newData.val() === 'truck'" },
+            "veh": { ".validate": "newData.val() === 'car' || newData.val() === 'truck' || newData.val() === 'trophy'" },
             "$x": { ".validate": false }
           }
         },

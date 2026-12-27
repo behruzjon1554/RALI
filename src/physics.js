@@ -6,7 +6,10 @@ export const CAR = { id: 'car', mass: 1020, Ix: 1250, Iy: 1180, Iz: 460, power: 
 // ralli-reyd yuk mashinasi: og'ir, uzun osma, katta g'ildirak - qumda kam botadi (sink), lekin burilishda og'irroq
 export const TRUCK = { id: 'truck', mass: 2300, Ix: 4200, Iy: 6400, Iz: 1500, power: 196000, fmax: 11600, drag: 1.15, roll: 430, agil: .88, mu: .90, hx: 1.0, hz: 2.0, R: .62, top: 1.07, rest: .56, kS: 52000, cS: 6400, maxSteer: .56,
   gears: [42, 72, 104, 138, 168, 196], wb: 4.0, wy: [.36, .86], bump: .34, ly: .45, sink: .22, body: { x: 1.15, z: [-3.2, 0, 3.2], top: 2.9, bot: .55 }, bx: 1.25, bz: 3.45, cz: [-2.6, -1.3, 0, 1.3, 2.6], cr: 1.22 };
-export const SPECS = { car: CAR, truck: TRUCK };
+// trophy truck (Baja pikap): yengilroq va chaqqon, juda uzun osma, qumda yaxshi; eng tez cho'l mashinasi
+export const TROPHY = { id: 'trophy', mass: 1750, Ix: 2100, Iy: 2900, Iz: 800, power: 182000, fmax: 9400, drag: .80, roll: 300, agil: .96, mu: .96, sandGrip: 1.06, hx: .95, hz: 1.5, R: .52, top: .91, rest: .50, kS: 38000, cS: 4300, maxSteer: .60,
+  gears: [46, 78, 112, 148, 182, 212], wb: 3.0, wy: [.22, .80], bump: .32, ly: .36, sink: .38, body: { x: .95, z: [-2.5, 0, 2.5], top: 1.95, bot: .45 }, bx: 1.05, bz: 2.75, cz: [-1.9, -.65, .65, 1.9], cr: .98 };
+TRUCK.sandGrip = 1.08; export const SPECS = { car: CAR, truck: TRUCK, trophy: TROPHY }, KINDS = Object.keys(SPECS);
 const slipCurve = a => { a = Math.abs(a); return a < .17 ? Math.sin(a / .17 * Math.PI / 2) : Math.max(.80, 1 - (a - .17) * .42); };
 const o = {};
 export class Vehicle {
