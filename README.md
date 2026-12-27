@@ -95,7 +95,7 @@ Alohida rejim, faqat menyudan kirilganda yuklanadi. `stage.js`: relyef, marshrut
 - **Qorli yo'l** (3,6 km): bosilgan qor, qor uyumlari, qor bosgan archazor, tashlandiq beton bino, qor yog'ishi; mashinaga poyga davomida qor yopishadi.
 - **G'ildirak izlari** hamma trassada, qor va qumda chuqurroq.
 - **Motor ovozlari** (`src/engine.js`): 13 ta mashinaga 13 xil motor, yozuvsiz, yonish tartibidan hisoblanadi.
-- **Boshqaruv 230-250 km/soat uchun**: yon kuch tezlik bilan oshadi, burilishdan oldin mashina o'zi sig'adigan tezlikkacha sekinlashadi, yo'l chetidan yumshoq qaytaradi. Sozlama → "Burilish yordami" bilan o'chiriladi.
+- **Boshqaruv 230-250 km/soat uchun**: yon kuch tezlik bilan oshadi, o'yinchida yordamchi yo'q: mashina yo'lda ushlab turilmaydi va o'zi sekinlashmaydi (faqat raqiblarda, `ai.js`).
 - **Garaj**: mashinani sotib olishdan oldin bosib ko'rish mumkin; lobbida ham mashina almashtiriladi.
 - **Rekordlar mavsumi**: `src/settings.js` dagi `SEASON` sonini oshirsang, hamma qurilmada rekordlar 0 dan boshlanadi. Firebase ishlatilsa, `database.rules.json` ni qayta joyla (`scores2`).
 - Telefonda grafika avtomatik **O'rta**, kuchsiz telefonlarda **Past**.
