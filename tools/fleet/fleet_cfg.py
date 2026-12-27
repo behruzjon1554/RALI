@@ -23,12 +23,12 @@ FLEET = {
    R=.33, ww=.27, hx=.84, hz=1.27, flare=.16, tread='rally', rim=(.10,.10,.11), O=(0,0), cut=-.72,
    win=[B((0,.64,1.21),(1.48,.95,.42)),B((0,-.50,1.20),(2.3,1.45,.36)),B((0,-1.74,1.28),(1.10,.60,.24))], ws=((1.05,.96),(.28,1.44)),
    extra=['wingbig','scoop','splitter','mudflap'], phys=dict(mass=1180,power=150000,fmax=7600,drag=.52,agil=1.06,mu=1.04,sink=1.0,rest=.35,kS=35000,cS=3100,steer=.65,top=238,trav=1)),
- 'raid': dict(name=('Dakar prototip','Прототип Дакар','Dakar prototype'), price=2000, style=4, num='300',
+ 'raid': dict(name=('Dakar prototip','Прототип Дакар','Dakar prototype'), price=2000, style=4, num='30',
    prof=[(-2.35,.62),(2.35,.62),(2.48,.78),(2.48,1.02),(2.20,1.18),(1.10,1.30),(.40,1.86),(-.55,1.88),(-.62,1.80),(-.62,1.30),(-2.30,1.25),(-2.38,1.05)], hw=1.0, tt=.12, nt=.10,
    R=.44, ww=.32, hx=.92, hz=1.45, flare=.16, tread='lug', rim=(.12,.12,.13), O=(0,.40), cut=-.66,
    win=[B((0,.76,1.58),(1.60,.95,.52)),B((0,-.02,1.58),(2.4,.86,.42)),B((0,-.62,1.62),(1.1,.22,.30))], ws=((1.10,1.30),(.40,1.86)),
    extra=['spare2','scoop','lightpod','mudflap','sump'], phys=dict(mass=1900,power=196000,fmax=10000,drag=.82,agil=.95,mu=.96,sink=.42,sandGrip=1.06,rest=.48,kS=40000,cS=4400,steer=.58,top=205,trav=1.8)),
- 'buggy': dict(name=('Dakar bagi','Багги Дакар','Dakar buggy'), price=1500, style=5, num='202',
+ 'buggy': dict(name=('Dakar bagi','Багги Дакар','Dakar buggy'), price=1500, style=5, num='22',
    prof=[(-2.10,.48),(2.25,.48),(2.32,.66),(2.20,.86),(.95,1.05),(.25,1.62),(-.60,1.64),(-1.00,1.25),(-2.05,1.05),(-2.12,.78)], hw=.98, tt=.14, nt=.18,
    R=.46, ww=.32, hx=.95, hz=1.55, flare=.10, tread='lug', rim=(.85,.40,.05), O=(0,.20), cut=-.72,
    win=[B((0,.60,1.35),(1.50,.85,.46)),B((0,-.18,1.36),(2.4,.75,.44))], ws=((.95,1.05),(.25,1.62)),
@@ -53,8 +53,16 @@ FLEET = {
    win=[B((0,.62,1.13),(1.35,.60,.46)),B((0,-.45,1.17),(2.2,1.70,.38)),B((0,-1.54,1.17),(1.15,.30,.28))], ws=((.85,.86),(.45,1.40)),
    extra=['lights4','mudflap','whiteroof'], phys=dict(mass=760,power=64000,fmax=3900,drag=.42,agil=1.10,mu=1.02,sink=1.1,rest=.32,kS=22000,cS=2100,steer=.66,top=178,trav=.85)),
 }
-for k,c in FLEET.items():   # umumiy o'lchamlar
-    ys=[p[0] for p in c['prof']]; zs=[p[1] for p in c['prof']]; c['fy']=max(ys); c['ry']=min(ys); c['zb']=min(zs); c['zt']=max(zs)
-    L=c['fy']-c['ry']; H=c['zt']-c['zb']+.25; W=2*(c['hw']+c['flare']+.05); P=min(256,int(1400/L),int(330/H)); c['P']=P; c['L']=L; c['H']=H; c['W']=W
-    # atlas: chap yon (20,20), o'ng yon (20,40+HP), old (20,60+2HP), orqa (40+WP, 60+2HP), tepa (1450.., P/2)
+NAMES={'wrc':'Lokdrift WR1','sedan':'Lokdrift Classic','coupe':'Lokdrift B87','rallycross':'Lokdrift RX','raid':'Lokdrift Raid','buggy':'Lokdrift Dune','ssv':'Lokdrift SSV','jeep':'Lokdrift Trail','estate':'Lokdrift Touring','mini':'Lokdrift Micro'}
+from shapes import SH
+from details import D
+FLEET['trophy']=dict(name=('','',''),price=0,style=0,num='26',tread='lug',phys={},manual=True)
+from sculpt_curve import curve
+for k,c in FLEET.items():   # yangi shakllar: shapes.py (yuza) + details.py (detallar)
+    for q in ('prof','win','ws','tt','nt','extra','flare','cut','open'): c.pop(q,None)
+    h=SH[k]; c.update({q:h[q] for q in ('fy','ry','hw','hx','hz','R','ww','O','cut')}); c['rim']=D[k]['rim']; c['open']=bool(h.get('nocab'))
+    if k in NAMES: c['name']=(NAMES[k],)*3
+    b=max(h['fF']['b'],h['fR']['b'])*.8; c['flare']=round(b,3); c['zb']=min(v for y,v in h['zb']); c['zt']=max(v for y,v in (h['zc'] if c['open'] else h['roof']))
+    c['ws']=((h['A'],curve(h['zc'])(h['A'])),(h['Bt'],c['zt'])); c['zw']=curve(h['zs'])(.1); c['zsF']=curve(h['zs']); c['door']=D[k]['door']
+    L=c['fy']-c['ry']+.1; H=c['zt']-c['zb']+.25; W=2*(c['hw']+b+.06); P=min(256,int(1400/L),int(330/H)); c['P']=P; c['L']=L; c['H']=H; c['W']=W
     c['reg']=dict(L=(20,20),Rr=(20,40+int(H*P)),F=(20,60+2*int(H*P)),Bk=(40+int(W*P),60+2*int(H*P)),T=(1450,20))

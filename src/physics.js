@@ -1,5 +1,5 @@
 // Avtomobil fizikasi: 4 g'ildirak osmasi, ishqalanish aylanasi, drift, sakrash, to'qnashuv. three'siz - node'da ham sinaladi
-import { FLEET_DATA } from './fleet.js';
+import { FLEET_DATA, TROPHY_DATA as TD } from './fleet.js';
 const G = 9.81, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const GEARS = [44, 74, 108, 146, 182, 214];       // har uzatmaning eng yuqori tezligi, km/soat
 export const CAR = { id: 'car', mass: 1020, Ix: 1250, Iy: 1180, Iz: 460, power: 97000, fmax: 5300, drag: .335, vmax: 235, roll: 175, hx: .70, hz: 1.19, R: .30, top: .60, rest: .36, kS: 30000, cS: 2700, maxSteer: .62,
@@ -8,8 +8,8 @@ export const CAR = { id: 'car', mass: 1020, Ix: 1250, Iy: 1180, Iz: 460, power: 
 export const TRUCK = { id: 'truck', mass: 2300, Ix: 4200, Iy: 6400, Iz: 1500, power: 275000, fmax: 14200, vmax: 230, drag: 1.15, roll: 430, agil: 1.02, mu: .97, steerRate: 10, hx: 1.0, hz: 2.0, R: .62, top: 1.07, rest: .56, kS: 52000, cS: 9600, maxSteer: .62,
   gears: [48, 82, 118, 156, 194, 232], wb: 4.0, wy: [.36, .86], bump: .34, ly: .45, sink: .22, body: { x: 1.15, z: [-3.2, 0, 3.2], top: 2.9, bot: .55 }, bx: 1.25, bz: 3.45, cz: [-2.6, -1.3, 0, 1.3, 2.6], cr: 1.22 };
 // trophy truck (Baja pikap): yengilroq va chaqqon, juda uzun osma, qumda yaxshi; eng tez cho'l mashinasi
-export const TROPHY = { id: 'trophy', mass: 1750, Ix: 2100, Iy: 2900, Iz: 800, power: 182000, fmax: 9400, drag: .60, vmax: 245, roll: 300, agil: .96, mu: .96, sandGrip: 1.06, hx: .95, hz: 1.5, R: .52, top: .91, rest: .50, kS: 38000, cS: 6300, maxSteer: .60,
-  gears: [46, 78, 112, 148, 182, 212], wb: 3.0, wy: [.22, .80], bump: .32, ly: .36, sink: .38, body: { x: .95, z: [-2.5, 0, 2.5], top: 1.95, bot: .45 }, bx: 1.05, bz: 2.75, cz: [-1.9, -.65, .65, 1.9], cr: .98, droop: .14 };
+export const TROPHY = { id: 'trophy', mass: 1750, Ix: 2100, Iy: 2900, Iz: 800, power: 182000, fmax: 9400, drag: .60, vmax: 245, roll: 300, agil: .96, mu: .96, sandGrip: 1.06, hx: TD.hx, hz: TD.hz, R: TD.R, top: .91, rest: .50, kS: 38000, cS: 6300, maxSteer: .60,
+  gears: [46, 78, 112, 148, 182, 212], wb: 2 * TD.hz, wy: [.22, .80], bump: .32, ly: .36, sink: .38, body: { x: .95, z: [-2.15, 0, 2.4], top: 1.9, bot: .5 }, bx: 1.1, bz: 2.55, cz: [-1.9, -.65, .65, 1.9], cr: .98, droop: .14 };
 TRUCK.sandGrip = 1.08; TRUCK.droop = .10; TRUCK.sandPow = 1.22; TROPHY.sandPow = 1.10; export const SPECS = { car: CAR, trophy: TROPHY, truck: TRUCK };
 // garajdagi qo'shimcha transportlar: o'lcham va asosiy ko'rsatkichlardan to'liq fizika
 for (const [id, d] of Object.entries(FLEET_DATA)) { const p = d.phys, m = p.mass, K = m / 1020, L = d.L, w = d.hw / .81, tv = Math.pow(p.trav, .6);

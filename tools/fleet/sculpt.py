@@ -81,8 +81,8 @@ class Sculpt:
         if C['tail'].get('open') and i<s.i0: return -1
         if C.get('bed') and y<C['D'] and b>7: return -1
         if C.get('tub') and C['tub'][0]<y<C['tub'][1] and b>7: return -1
-        if b<2: return 1
         if not core: return 0
+        if b<2: return 1
         if C.get('nocab'): return 0
         if b>9 and C['Bt']+.03<y<C['A']-.03: return 3
         if b>9 and C['D']+.02<y<C['Ct']-.02 : return 1 if C.get('louver') else 4

@@ -1,7 +1,7 @@
 // GLB: materiallarni bitta "matte" chizishga birlashtirish + LOD + meshopt siqish
 import { NodeIO, Document } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, prune, weld, simplify, quantize, meshopt, joinPrimitives, transformPrimitive } from '@gltf-transform/functions';
+import { dedup, prune, weld, simplify, quantize, meshopt, joinPrimitives, transformPrimitive, simplifyPrimitive } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 const [,, RAW, OUT] = process.argv;
 await MeshoptEncoder.ready; await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
@@ -26,9 +26,14 @@ async function car(lod, name = 'car') { // 0 - to'liq, 2 - telefon uchun yengil,
     if (merge.length>1) { const j = joinPrimitives(merge); for (const p of merge){ mesh.removePrimitive(p); p.dispose(); } mesh.addPrimitive(j); }
   }
   await d.transform(weld());
-  if (lod === 1) await d.transform(simplify({ simplifier: MeshoptSimplifier, ratio: 0.07, error: 0.03, lockBorder: false }));
-  else if (lod === 2) await d.transform(simplify({ simplifier: MeshoptSimplifier, ratio: 0.26, error: 0.006, lockBorder: false }));
-  else await d.transform(simplify({ simplifier: MeshoptSimplifier, ratio: 0.6, error: 0.0006 }));
+  if (name === 'car') {
+    if (lod === 1) await d.transform(simplify({ simplifier: MeshoptSimplifier, ratio: 0.07, error: 0.03, lockBorder: false }));
+    else if (lod === 2) await d.transform(simplify({ simplifier: MeshoptSimplifier, ratio: 0.26, error: 0.006, lockBorder: false }));
+    else await d.transform(simplify({ simplifier: MeshoptSimplifier, ratio: 0.6, error: 0.0006 }));
+  } else { // kuzov va tashqi detallar aniq qoladi, salon va ekipaj ko'proq soddalashadi
+    const Q = { ext: [[.85, .0003], [.15, .006], [.52, .001]], wheel: [[.8, .001], [.10, .05], [.36, .008]], inn: [[.55, .001], [.05, .05], [.16, .012]] };
+    for (const n of root.listNodes()) { const m = n.getMesh(); if (!m) continue; const k = /^(body|exterior|lights|lamp|glass|banner)/.test(n.getName()) ? 'ext' : n.getName() === 'wheel' ? 'wheel' : 'inn', [ratio, error] = Q[k][lod]; for (const p of m.listPrimitives()) if (p.getIndices()?.getCount() > 90) simplifyPrimitive(p, { simplifier: MeshoptSimplifier, ratio, error, lockBorder: false }); }
+  }
   await d.transform(dedup(), prune({ keepAttributes: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 14, quantizeColor: 12 }));
   let t=0,pr=0; for (const m of root.listMeshes()) for (const p of m.listPrimitives()) { t+=p.getIndices().getCount()/3; pr++; }
   await io.write(`${OUT}/${name}${['','_lod','_m'][lod]}.glb`, d); console.log(name, lod?'LOD':'', 'tri', t, 'prims', pr);

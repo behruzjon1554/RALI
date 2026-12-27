@@ -1,7 +1,7 @@
 // Mashina ko'rinishi: kuzov, g'ildiraklar, rul + qo'llar (IK), asboblar, planshet, chiroqlar
 import * as THREE from 'three';
 import { sticker } from './progress.js';
-import { FLEET_DATA } from './fleet.js';
+import { FLEET_DATA, TROPHY_DATA as TD } from './fleet.js';
 import { U, LITE, paintMaterial, matteMaterial, simpleCarMat, windshieldMaterial, mirrorMaterial } from './materials.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180;
 const A = V(0, Math.cos(66 * RAD), Math.sin(66 * RAD)), YW = V(0, Math.sin(66 * RAD), -Math.cos(66 * RAD)), XW = V(1, 0, 0), WC = V(-.36, .90, -.405), RIM = .178;
@@ -9,11 +9,11 @@ const A = V(0, Math.cos(66 * RAD), Math.sin(66 * RAD)), YW = V(0, Math.sin(66 * 
 // ko'rinish o'lchamlari: g'ildirak (hx,R,hz), salon siljishi O (three: y yuqori, -z old), vinil joylari (atlas px), kameralar
 export const VIEWS = {
   car: { model: 'car', livery: 'livery', hx: .70, R: .30, hz: 1.19, O: V(0, 0, 0), vin: [[1129, 174, 350, 65.4], [552, 634, 350, 65.4], [72, 1819, 336, 62]], blob: [2.5, 4.7], dirt: 1, hood: V(0, 1.20, -.98), chase: [4.6, 1.75, .95], orbit: [5.6, 1.25, .75], exh: V(.44, .34, 2.15), mir: V(0, 1.22, 1.9) },
-  trophy: { model: 'trophy', livery: 'trophy_livery', hx: .95, R: .52, hz: 1.5, O: V(0, .50, -.05), vin: [[570, 166, 330, 62], [556, 526, 330, 62], [768, 824, 330, 62]], blob: [2.9, 5.9], dirt: .62, hood: V(0, 1.62, -1.85), chase: [6.4, 2.45, 1.3], orbit: [7.4, 1.6, 1.0], exh: V(.45, .72, 2.68), mir: V(0, 1.65, 2.9) },
+  trophy: { model: 'trophy', livery: 'trophy_livery', hx: TD.hx, R: TD.R, hz: TD.hz, O: V(...TD.O), vin: TD.vin, sm: TD.sm, blob: [2.9, 5.7], dirt: .62, hood: V(0, 1.62, -1.15), chase: [6.4, 2.35, 1.25], orbit: [6.9, 1.35, .95], exh: V(.3, .8, 2.6), mir: V(0, 1.6, 2.9) },
   truck: { model: 'truck', livery: 'truck_livery', hx: 1.0, R: .62, hz: 2.0, O: V(0, 1.05, -2.0), vin: [[732, 1153, 380, 71], [1272, 1153, 380, 71], [1223, 97, 380, 71]], blob: [3.4, 7.4], dirt: .42, hood: V(0, 3.22, -3.3), chase: [8.4, 3.3, 1.9], orbit: [9.2, 2.2, 1.5], exh: V(-1.12, 3.0, -1.0), mir: V(0, 2.4, 3.6) },
 };
-for (const [k, d] of Object.entries(FLEET_DATA)) VIEWS[k] = { model: k, livery: k + '_livery', hx: d.hx, R: d.R, hz: d.hz, O: V(...d.O), vin: d.vin, blob: [2 * d.hw + .6, d.L + .7], dirt: Math.min(1, .33 / d.R),
-  hood: d.ws ? V(0, d.ws[0][1] + .24, -(d.ws[0][0] + .10)) : V(0, 1.35, -.9), chase: [3.3 + d.L * .33, d.zt + .35, d.zt * .62], orbit: [d.L * 1.4, d.zt * .85, d.zt * .5], exh: V(d.hw * .5, d.zb + .12, -d.ry + .05), mir: V(0, d.zt - .22, -d.ry + .1) };
+for (const [k, d] of Object.entries(FLEET_DATA)) VIEWS[k] = { model: k, livery: k + '_livery', hx: d.hx, R: d.R, hz: d.hz, O: V(...d.O), vin: d.vin, sm: d.sm, blob: [2 * d.hw + .6, d.L + .7], dirt: Math.min(1, .33 / d.R),
+  hood: d.ws ? V(0, d.ws[0][1] + .24, -(d.ws[0][0] + .10)) : V(0, 1.35, -.9), chase: [3.3 + d.L * .33, d.zt + .35, d.zt * .62], orbit: [d.L * 1.3, d.zt * .72, d.zt * .47], exh: V(d.hw * .5, d.zb + .12, -d.ry + .05), mir: V(0, d.zt - .22, -d.ry + .1) };
 // jonli osma: richaglar, amortizator va prujina g'ildirak bilan har kadrda harakatlanadi (2 ta instanced chizish)
 const UY = V(0, 1, 0), tq = new THREE.Quaternion(), tm = new THREE.Matrix4(), ts = V(), ta = V(), tb = V();
 let CYL = null, HEL = null;
@@ -42,13 +42,13 @@ export class CarView {
   suspension(kind, q, u) {
     suspGeo(); const S = this.S, s = S.R / .45, L = this.links = [], ax = kind === 'truck' ? 'axle' : S.R >= .38 ? 'arm' : 'strut';
     // a, b: (i, wy) -> nuqta; k: 0 richag, 1 amortizator korpusi, 2 shtok, 3 prujina, 4 rezervuar
-    for (let i = 0; i < 4; i++) { const add = (a, b, r, k) => L.push({ a, b, r, k, wi: i }), sx = [-1, 1, -1, 1][i], sz = i < 2 ? -1 : 1, z = sz * S.hz, P = (x, y, dz = 0) => (j, wy) => ta.set(sx * S.hx * x, wy + y, z + dz), F = (x, y, dz = 0) => { const v = V(sx * S.hx * x, S.R + y, z + dz); return () => v; };
+    for (let i = 0; i < 4; i++) { const add = (a, b, r, k) => L.push({ a, b, r, k, wi: i }), sx = [-1, 1, -1, 1][i], sz = i < 2 ? -1 : 1, z = sz * S.hz, P = (x, y, dz = 0) => (j, wy) => ta.set(sx * S.hx * x, wy + y, z + dz), mx = S.sm ? S.sm[sz < 0 ? 0 : 1] : 9, F = (x, y, dz = 0) => { const v = V(sx * S.hx * x, Math.min(mx, S.R + y), z + dz); return () => v; };
       const coil = (top, bot, r, spring) => { add(top, bot, r, 1); add(bot, top, r * .40, 2); if (spring) add(bot, (j, wy) => tb.copy(top(j, wy)).lerp(ts.copy(bot(j, wy)), .12), r * 1.55, 3); };
       if (ax === 'arm' && sz < 0) {   // old: qo'sh A-richag, prujinali koiloveri + bypass amortizator, rezervuar
         for (const dz of [-.26, .26]) { add(F(.26, .17 * s, dz * s), P(.80, .12 * s), .036 * s, 0); add(F(.22, -.15 * s, dz * 1.15 * s), P(.82, -.12 * s), .042 * s, 0); }
         add(F(.24, -.05 * s, .30 * s * -sz), P(.84, 0, .22 * s * -sz), .018 * s, 0);
         const T1 = F(.50, .80 * s, .05 * sz), T2 = F(.60, .70 * s, -.16 * s * sz); coil(T1, P(.72, -.08 * s), .068 * s, true); coil(T2, P(.76, -.06 * s, -.12 * s * sz), .052 * s, false);
-        add(F(.40, .82 * s, .05 * sz), F(.40, .50 * s, .05 * sz), .045 * s, 4); }
+        add(F(.40, .82 * s, .05 * sz), F(.40, .82 * s - .9, .05 * sz), 0, 4); L.at(-1).b = () => ta.copy(L.length && F(.40, .82 * s, .05 * sz)()).setY(Math.min(mx, S.R + .82 * s) - .30 * s); L.at(-1).r = .045 * s; }
       else if (ax === 'arm') {        // orqa: og'ir bo'ylama richag, 3 ta amortizator
         add(F(.38, .02 * s, -1.40 * s), P(.80, 0), .058 * s, 0); add(F(.30, .08 * s, -.30 * s), P(.78, .05 * s, -.05 * s), .022 * s, 0);
         for (const dz of [-.20, 0, .20]) coil(F(.64, 1.0 * s, -.30 * s + dz * s), P(.78, .05 * s, dz * s), (dz ? .056 : .066) * s, dz === 0);
@@ -64,8 +64,8 @@ export class CarView {
     for (const m of [this.sT, this.sS]) { m.frustumCulled = false; m.castShadow = !q.mini; this.root.add(m); } this.M.sT = this.sT.material; this.M.sS = this.sS.material;
   }
   suspUpdate(wy) { if (!this.links) return; this.wy = wy; let it = 0, is = 0;
-    for (let n = 0; n < this.links.length; n++) { const l = this.links[n], wi = l.wi, y = wy ? wy[wi] : this.S.R; const a = ts.copy(l.a(wi, y)), b = tb.copy(l.b(wi, y)); const d = b.sub(a), len = d.length(); if (len < 1e-4) continue; tq.setFromUnitVectors(UY, d.divideScalar(len));
-      const L2 = l.k === 1 ? len * .58 : len; tm.compose(a, tq, ta.set(l.r, L2, l.r)); if (l.k === 3) this.sS.setMatrixAt(is++, tm); else this.sT.setMatrixAt(it++, tm); }
+    for (let n = 0; n < this.links.length; n++) { const l = this.links[n], wi = l.wi, y = wy ? wy[wi] : this.S.R; const a = ts.copy(l.a(wi, y)), b = tb.copy(l.b(wi, y)); const d = b.sub(a), len_ = d.length(); let len = len_; if (len < 1e-3) { d.copy(UY); len = 1e-3; l.r0 = 0; } else l.r0 = l.r; tq.setFromUnitVectors(UY, d.normalize());
+      const L2 = l.k === 1 ? len * .58 : len; tm.compose(a, tq, ta.set(l.r0, L2, l.r0)); if (l.k === 3) this.sS.setMatrixAt(is++, tm); else this.sT.setMatrixAt(it++, tm); }
     this.sT.instanceMatrix.needsUpdate = true; this.sS.instanceMatrix.needsUpdate = true; }
   gauges(M, u) {
     const face = (max, step, lab, red) => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#0d0e11'; g.fillRect(0, 0, 256, 256); const an = v => (135 + 270 * v / max) * RAD; g.lineWidth = 14; g.strokeStyle = '#d8141a'; g.beginPath(); g.arc(128, 128, 108, an(red), an(max)); g.stroke(); for (let v = 0; v <= max; v += step / 2) { const a = an(v), big = v % step === 0, r = big ? 90 : 101; g.strokeStyle = '#f4f4f0'; g.lineWidth = big ? 5 : 2.5; g.beginPath(); g.moveTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); g.lineTo(128 + Math.cos(a) * 114, 128 + Math.sin(a) * 114); g.stroke(); if (big) { g.fillStyle = '#fff'; g.font = `700 ${max > 100 ? 21 : 29}px Rubik, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(v, 128 + Math.cos(a) * 71, 128 + Math.sin(a) * 71); } } g.fillStyle = '#ff5a36'; g.font = '700 20px Rubik, sans-serif'; g.fillText(lab, 128, 190); const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return simpleCarMat(u, { map: t, roughness: .4, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .55 }); };
