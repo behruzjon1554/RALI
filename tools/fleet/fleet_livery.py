@@ -6,7 +6,7 @@ from fleet_cfg import FLEET
 F=sys.argv[1]; OUT=sys.argv[2]; SS=2
 W=(250,250,248,255); K=(16,17,20,255); Y=(255,196,0,255); RD=(212,16,20,255); CY=(0,170,210,255); OR=(255,110,0,255); G=(150,156,160,255)
 ACC=[Y,RD,Y,CY,OR,OR,Y,W,CY,W]; PREVC=[(14,70,190),(200,18,24),(240,240,236),(20,20,24),(230,150,20),(30,120,60),(200,18,24),(90,100,60),(14,70,190),(200,18,24)]
-vin={}
+vin={}; SP=['TEZKOR','CHAQMOQ MOY','ZARBA SHINA','QUMBO']   # o'ylab topilgan homiylar
 ONLY=sys.argv[3:]
 for ID,C in FLEET.items():
     im=Image.new('RGBA',(2048*SS,2048*SS),(255,255,255,0)); d=ImageDraw.Draw(im); P=C['P']; fy,ry,zb,zt,W2=C['fy'],C['ry'],C['zb'],C['zt'],C['W']/2; ZT=zt+.15; RG=C['reg']; st=C['style']; A=ACC[st]
@@ -33,6 +33,7 @@ for ID,C in FLEET.items():
                     if (k+r_)%2==0: y=d0-.02-k*.055; rect((U(y),Z(.40)-.055*P*r_),(U(y-.055),Z(.40)-.055*P*(r_+1)),K)
         nh=min(.27,H*.46)*P; cx=U(yc); cy=Z(.97)-(-nh/2); rect((cx-nh*.78,cy-nh/2),(cx+nh*.78,cy+nh/2),W,7,K,3); text((cx,cy),C['num'],nh*.80,K)
         vy=cy+nh/2+vh*.62; R.append([int(cx-vw/2),int(vy-vh/2),vw,vh])
+        zf=C['zsF'](C['hz'])-(.075 if big else .065); text((U(C['hz']),V(zf)),SP[st%4],.058*P,W if a!=4 else K,1.2,K if a!=4 else W,'rb'); text((cx,V(zl+.05*H+(.02 if a in(0,4) else .06))),SP[(st+1)%4]+'  ·  '+SP[(st+2)%4],.046*P,K if a in(0,4) else W,0,None,'rb')
         yq=-C['hz']-(0 if not big else .05); zq=C['zsF'](yq)-(.075 if big else .07); ID!='ssv' and text((U(yq),V(zq)),'LOKDRIFT',(.125 if big else .095)*P,W,2,K)
     # old / orqa / tepa
     UF=lambda x:RG['F'][0]+(W2-x)*P; VF=lambda z:RG['F'][1]+(ZT-z)*P; UB=lambda x:RG['Bk'][0]+(x+W2)*P; VB=lambda z:RG['Bk'][1]+(ZT-z)*P

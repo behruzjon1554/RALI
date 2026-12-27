@@ -108,3 +108,5 @@ em.x2,.coin em,.cg em,.strk em{font-style:normal;font-weight:900;background:var(
 body.drive #hUnl{top:auto;top:max(9vmin,58px);transform:translateX(-50%) scale(.9);gap:.15em}body.drive #hUnl.on{transform:translateX(-50%)}
 body.drive #hUnl small{font-size:.72em;background:rgba(14,19,22,.7);padding:.15em .6em;border-radius:1em}body.drive #hUnl canvas{width:min(9em,24vmin)}body.drive #hUnl .cn{font-size:1em}
 body.drive #hToast{bottom:auto;top:max(9vmin,58px);font-size:.8em;padding:.35em .8em;opacity:0}body.drive #hToast.on{opacity:.9}
+.tk.snow canvas{background:#5b6b7a}.rk.snow{border-color:#cfe0ee}
+.tracks{grid-template-columns:repeat(3,1fr);max-width:46em;gap:.5em}.tk canvas{height:4.6em;object-fit:contain}.tk span{padding-top:.3em}.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}

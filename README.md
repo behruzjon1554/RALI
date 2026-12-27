@@ -61,6 +61,15 @@ Ko'rinishni burish: ekranni surish. Gamepad ham ishlaydi.
 - Yuk mashinasi va cho'l fayllari faqat kerak bo'lganda yuklanadi, boshqa trassalar sekinlashmaydi.
 - Model `tools/blender/truck.py` (salon `car.glb` dan olinadi), bo'yoq `tools/blender/truck_livery.py`, qum teksturalari `tools/desert_tex.py` (Poly Haven: gravelly_sand, dense_sand, CC0). Haqiqiy brend yoki logotip yo'q.
 
+### Realistik mashinalar, qorli trassa, tez yurishda boshqaruv
+
+- **13 ta mashina** egri yuzali kuzov bilan: `tools/fleet/shapes.py` (shakl), `details.py` (fara, panjara, choklar), `build.py` (Blender), yuk mashinasi `tools/blender/truck.py`. Suratlar: `docs/cars/`.
+- **`cars.json`**: nomi, modeli, tezligi, rangi, narxi. O'z GLB faylingni qo'shish: `models/README.md`. Litsenziyalar: `CREDITS.md`.
+- **Qorli yo'l** (3,6 km): bosilgan qor, qor uyumlari, qor bosgan archazor, tashlandiq beton bino, qor yog'ishi; mashinaga poyga davomida qor yopishadi.
+- **G'ildirak izlari** hamma trassada, qor va qumda chuqurroq.
+- **Boshqaruv 230-250 km/soat uchun**: yon kuch tezlik bilan oshadi, burilishdan oldin mashina o'zi sig'adigan tezlikkacha sekinlashadi, yo'l chetidan yumshoq qaytaradi. Sozlama → "Burilish yordami" bilan o'chiriladi.
+- Telefonda grafika avtomatik **O'rta**, kuchsiz telefonlarda **Past**.
+
 ### Garaj: 13 ta transport, jonli amortizatorlar, yo'lsiz hudud
 
 - **Transportlar:** ralli mashinasi, trophy truck, ralli yuk mashinasi (bepul) va 10 ta yangi: WRC xetchbek, klassik sedan, Group B kupe, rallikross, Dakar prototip, Dakar bagi, SSV (ochiq), klassik 4x4, ralli universal, klassik mini (tangaga). Har birining o'z shakli, g'ildiragi, og'irligi, tezligi, qumda yurishi bor; garajda 3 ta ko'rsatkich (tezlik, boshqaruv, qum).

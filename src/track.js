@@ -47,6 +47,14 @@ export const TRACKS = {
     natural: (x, z) => fbm(x / 190, z / 190, 4, 71) * 26 + fbm(x / 42, z / 42, 3, 73) * 2.8 + vnoise(x / 9, z / 9, 75) * .32,
     edge: (d, x, z) => smooth(70, 260, d) * (18 + 26 * fbm(x / 160, z / 160, 3, 79)),
   },
+  // qorli trassa: bosilgan qor, yo'l chetida qor uyumlari, archazor, tashlandiq beton bino ichidan o'tish
+  snow: {
+    id: 'snow', half: 5.0, seed: 97, heading: 0, treeDensity: .9, sunAz: 2.7, weather: 'snow', grip: .86, boost: 1.12, bankH: .42, hall: [640, 730],
+    segs: [S(220), R(42, 70), S(110), L(58, 48), S(160), L(20, 160), S(230), R(70, 42), S(80), L(64, 40), S(170, { jump: 95 }), R(105, 30), S(120), L(48, 70), S(140), R(150, 21, { hp: 1 }), S(160), L(62, 44), R(62, 44), S(210, { jump: 120 }),
+      L(92, 32), S(100), R(38, 90), S(190), L(150, 22, { hp: 1 }), S(130), R(66, 46), S(260, { jump: 140 }), L(44, 80), S(120), R(80, 36), S(420)],
+    natural: (x, z) => fbm(x / 230, z / 230, 4, 97) * 20 + fbm(x / 52, z / 52, 3, 101) * 1.9,
+    edge: (d, x, z) => smooth(70, 260, d) * (24 + 28 * fbm(x / 170, z / 170, 3, 103)),
+  },
   // cho'l: keng yo'l, qum tepalar (shamolga qarshi yotiq, orqasi tik), uzun to'g'rilar va katta sakrashlar
   desert: {
     id: 'desert', half: 6.2, seed: 53, heading: 0, treeDensity: 0, sunAz: .55, weather: 'dry', grip: .93, sand: .30, boost: 1.35, jumpH: 1.5, slope: .11, smoothY: 22, flat: .45,
@@ -113,7 +121,7 @@ export function buildTrack(id) {
       const d = q.d, near = q.h, e = smooth(half + 2, half + 9, d), base = lerp(near, q.idw, e);
       const ditch = -.30 * smooth(half + .5, half + 1.7, d) * (1 - smooth(half + 2.2, half + 4, d));
       const rough = smooth(half - .5, half + 2, d) * vnoise(px / 2.3, pz / 2.3, rn) * .09, crown = -.05 * Math.min(1, (d / half) ** 2), rut = -.05 * Math.exp(-((Math.abs(q.lat) - .95) ** 2) / .10) * (d < half ? 1 : 0);
-      hh = lerp(base, nat, smooth(half + 4, REACH - 1, d)) + (T.rough ? .25 * rough : ditch + rough + crown + rut) + (d < half ? vnoise(px / 5, pz / 5, rn + 3) * .035 : 0) + (T.rough ? (vnoise(px / 3.6, pz / 3.6, rn + 7) * .11 + vnoise(px / 1.3, pz / 1.3, rn + 9) * .022) * T.rough : 0);
+      hh = lerp(base, nat, smooth(half + 4, REACH - 1, d)) + (T.rough ? .25 * rough : ditch + rough + crown + rut) + (d < half ? vnoise(px / 5, pz / 5, rn + 3) * .035 : 0) + (T.bankH ? T.bankH * smooth(half - .1, half + 1.1, d) * (1 - smooth(half + 1.7, half + 4.2, d)) * (.75 + .5 * vnoise(px / 3.4, pz / 3.4, rn + 5)) : 0) + (T.rough ? (vnoise(px / 3.6, pz / 3.6, rn + 7) * .11 + vnoise(px / 1.3, pz / 1.3, rn + 9) * .022) * T.rough : 0);
     }
     if (out) { out.d = q.i < 0 ? 1e3 : q.d; out.lat = q.lat; out.s = q.s; out.i = q.i; out.h = hh; }
     return hh;

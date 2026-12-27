@@ -1,0 +1,18 @@
+{
+  "izoh": "file: null = o'yinning o'z modeli. O'z GLB faylingni models/ ga qo'yib, file ga yoz: \"models/fayl.glb\". Yangi mashina: yangi id, base (fizikasi olinadigan mashina), file. turn: modelni burish (daraja).",
+  "cars": [
+    {"id": "car", "name": "Lokdrift R1", "file": null, "speed": 235, "color": "#c20710", "price": 0},
+    {"id": "trophy", "name": "Lokdrift Baja", "file": null, "speed": 245, "color": "#16181b", "price": 0},
+    {"id": "truck", "name": "Lokdrift Titan", "file": null, "speed": 230, "color": "#0b4fc4", "price": 0},
+    {"id": "wrc", "name": "Lokdrift WR1", "file": null, "speed": 250, "color": "#0b4fc4", "price": 900},
+    {"id": "sedan", "name": "Lokdrift Classic", "file": null, "speed": 230, "color": "#c20710", "price": 400},
+    {"id": "coupe", "name": "Lokdrift B87", "file": null, "speed": 250, "color": "#e8e6df", "price": 1800},
+    {"id": "rallycross", "name": "Lokdrift RX", "file": null, "speed": 250, "color": "#16181b", "price": 2200},
+    {"id": "raid", "name": "Lokdrift Raid", "file": null, "speed": 250, "color": "#f0a800", "price": 2000},
+    {"id": "buggy", "name": "Lokdrift Dune", "file": null, "speed": 250, "color": "#0d8a45", "price": 1500},
+    {"id": "ssv", "name": "Lokdrift SSV", "file": null, "speed": 230, "color": "#f05a00", "price": 600},
+    {"id": "jeep", "name": "Lokdrift Trail", "file": null, "speed": 230, "color": "#5a6340", "price": 500},
+    {"id": "estate", "name": "Lokdrift Touring", "file": null, "speed": 250, "color": "#1f6fb8", "price": 700},
+    {"id": "mini", "name": "Lokdrift Micro", "file": null, "speed": 230, "color": "#c20710", "price": 300}
+  ]
+}

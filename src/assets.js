@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { VIEWS } from './car.js';
+import { fitModel } from './cars.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 export async function loadAssets(renderer, q, onp) {
   const base = new URL('../assets/', import.meta.url).href, tex = {}; let done = 0; const list = [];
@@ -21,7 +23,10 @@ export async function ensureAssets(a, renderer, q, need, onp = () => { }) {
   const kl = () => k2 = k2 || new KTX2Loader().setTranscoderPath(new URL('../vendor/three/jsm/libs/basis/', import.meta.url).href).detectSupport(renderer);
   const once = (key, f) => { if (!a.extra[key]) a.extra[key] = f().catch(e => { delete a.extra[key]; throw e; }); jobs.push(a.extra[key]); };
   const ktx = (n, srgb, wrap) => kl().loadAsync(base + 'textures/' + n + '.ktx2').then(t => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; a.tex[n] = t; });
-  for (const k of new Set(need.models || [])) if (k && k !== 'car') once(k, async () => { const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), [m, l] = await Promise.all([q.lite ? k + '_m' : k, k + '_lod'].map(n => gl.loadAsync(base + 'models/' + n + '.glb'))); await ktx(k + '_livery', true); a.models[k] = m.scene; a.models[k + '_lod'] = l.scene; });
-  if (need.desert) once('desert', async () => { const L = []; for (const n of ['sand', 'dune']) { L.push(ktx(n + '_ch', true, true)); if (q.groundNormals === 1 || (q.groundNormals && n === 'sand')) L.push(ktx(n + '_nra', false, true)); } await Promise.all(L); for (const n of ['sand', 'dune']) a.tex[n + '_nra'] = a.tex[n + '_nra'] || a.tex.rock_nra; });
+  const glb = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), own = k => once(k, async () => { const gl = glb(), [m, l] = await Promise.all([q.lite ? k + '_m' : k, k + '_lod'].map(n => gl.loadAsync(base + 'models/' + n + '.glb'))); await ktx(k + '_livery', true); a.models[k] = m.scene; a.models[k + '_lod'] = l.scene; });
+  for (const k of new Set(need.models || [])) { const S = VIEWS[k]; if (!S) continue; const b = S.base || k; if (b !== 'car') own(b);
+    if (S.file) once(k + '_file', async () => { const gl = glb(), { DRACOLoader } = await import('three/addons/loaders/DRACOLoader.js'), d = new DRACOLoader().setDecoderPath(new URL('../vendor/three/jsm/libs/draco/gltf/', import.meta.url).href); gl.setDRACOLoader(d); try { const g = await gl.loadAsync(new URL('../' + S.file, import.meta.url).href); a.models[k + '_file'] = fitModel(g.scene, S); } catch (e) { console.warn(S.file, e.message); } d.dispose(); if (k !== b) { await a.extra[b]; a.models[k] = a.models[b]; } }); }
+  const pair = (key, names) => once(key, async () => { const L = []; for (const [k, n] of names.entries()) { L.push(ktx(n + '_ch', true, true)); if (q.groundNormals === 1 || (q.groundNormals && !k)) L.push(ktx(n + '_nra', false, true)); } await Promise.all(L); for (const n of names) a.tex[n + '_nra'] = a.tex[n + '_nra'] || a.tex.rock_nra; });
+  if (need.desert) pair('desert', ['sand', 'dune']); if (need.snow) pair('snow', ['ice', 'snow']);
   if (!jobs.length) return; onp(.02); await Promise.all(jobs); k2?.dispose();
 }

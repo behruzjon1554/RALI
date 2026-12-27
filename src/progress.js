@@ -3,6 +3,7 @@ import { lang } from './i18n.js';
 import { times, settings } from './settings.js';
 import { TRACK_IDS } from './track.js';
 import { FLEET_DATA } from './fleet.js';
+import { CARS } from './cars.js';
 const K = 'ralli.prog', B = 'ralli.board', rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }, wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 const st = { drift: 0, driftBest: 0, jumps: 0, air: 0, vmax: 0, clean: 0, wins: 0, online: 0, mud: 0, fins: {}, done: {}, title: 'rookie', ...rd(K, {}) }; if (!st.id) st.id = crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36);
 export const stats = st, saveP = () => wr(K, st);
@@ -70,6 +71,7 @@ const DPOOL = [
   { k: 'mountain', need: 1, coins: 110, val: b => (st.fins.mountain || 0) - (b.f?.mountain || 0), uz: "Tog' yo'lida marraga yet", ru: 'Финиш на горной дороге', en: 'Finish the mountain road' },
   { k: 'rain', need: 1, coins: 90, val: b => (st.fins.rain || 0) - (b.f?.rain || 0), uz: "Yomg'irli yo'lda marraga yet", ru: 'Финиш на дождевой трассе', en: 'Finish the rain road' },
   { k: 'desert', need: 1, coins: 110, val: b => (st.fins.desert || 0) - (b.f?.desert || 0), uz: "Cho'l yo'lida marraga yet", ru: 'Финиш в пустыне', en: 'Finish the desert road' },
+  { k: 'snow', need: 1, coins: 110, val: b => (st.fins.snow || 0) - (b.f?.snow || 0), uz: "Qorli yo'lda marraga yet", ru: 'Финиш на снежной дороге', en: 'Finish the snow road' },
   { k: 'slide', need: 3, u: 's', coins: 90, val: () => st.db || 0, uz: 'Bitta driftni 3 soniya ushla', ru: 'Удержать занос 3 секунды', en: 'Hold one drift for 3 seconds' },
 ];
 export const DAY_ALL = 150; // uchalasi bajarilsa qo'shimcha sovg'a
@@ -88,5 +90,5 @@ export function raceCoins({ first, record, clean, rivals }) { st.races++; return
 // garaj: ranglar (car.js COLORS bilan bir xil tartib)
 export const PAINT_PRICE = [0, 300, 300, 300, 300, 300, 300, 900, 900, 1200, 1500];
 export const ownPaint = i => st.paints.includes(i);
-export const ownVeh = id => st.vehs.includes(id), vehPrice = id => FLEET_DATA[id]?.price ?? 0;
+export const ownVeh = id => st.vehs.includes(id) || !vehPrice(id), vehPrice = id => CARS[id]?.price ?? FLEET_DATA[id]?.price ?? 0;
 export function buy(kind, id) { const price = kind === 'paint' ? PAINT_PRICE[id] : kind === 'veh' ? vehPrice(id) : titleOf(id)?.price; if (price == null || st.coins < price || (kind === 'paint' ? ownPaint(id) : kind === 'veh' ? ownVeh(id) : st.done[id])) return false; st.coins -= price; if (kind === 'paint') st.paints.push(id); else if (kind === 'veh') st.vehs.push(id); else st.done[id] = Date.now(); saveP(); return true; }

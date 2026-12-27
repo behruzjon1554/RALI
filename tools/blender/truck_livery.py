@@ -52,7 +52,6 @@ for left in (True,False):
     U=(lambda y:660+(3.15-y)*P) if left else (lambda y:1200+(y-1.1)*P); V=lambda z:900+(2.85-z)*P
     rect((min(U(3.15),U(1.1)),V(1.42)),(max(U(3.15),U(1.1)),V(1.05)),W); rect((min(U(3.15),U(1.1)),V(1.46)),(max(U(3.15),U(1.1)),V(1.42)),K)
     a,b=sorted((U(2.90),U(1.55))); line([(a,V(1.12)),(a,V(2.80)),(b,V(2.80)),(b,V(1.12))],(30,32,36,255),3)  # eshik
-    text(((U(3.0)+U(1.2))/2,V(1.25)),'LOKDRIFT','rbi',44,K)
 im=im.resize((2048,2048),Image.LANCZOS)
 r,g,b,a=im.split(); base=Image.new('RGB',im.size,(255,255,255)); base.paste(Image.merge('RGB',(r,g,b)),mask=a)
 out=base.convert('RGBA'); out.putalpha(ImageChops.invert(a)); out.save(OUT+'/truck_livery.png')

@@ -11,7 +11,7 @@
             ".write": "auth != null && newData.val() === auth.uid && (data.parent().parent().child('players/0/uid').val() !== data.val() && data.parent().parent().child('players/1/uid').val() !== data.val() && data.parent().parent().child('players/2/uid').val() !== data.val() && data.parent().parent().child('players/3/uid').val() !== data.val())",
             ".validate": "newData.isString() && newData.val().length < 64"
           },
-          "track": { ".validate": "newData.val() === 'forest' || newData.val() === 'mountain' || newData.val() === 'rain' || newData.val() === 'desert' || newData.val() === 'offroad'" },
+          "track": { ".validate": "newData.val() === 'forest' || newData.val() === 'mountain' || newData.val() === 'rain' || newData.val() === 'desert' || newData.val() === 'offroad' || newData.val() === 'snow'" },
           "state": { ".validate": "newData.val() === 'lobby' || newData.val() === 'load' || newData.val() === 'race'" },
           "startAt": { ".validate": "newData.isNumber()" },
           "n": { ".validate": "newData.isNumber()" },
@@ -60,7 +60,7 @@
         ".read": true,
         ".indexOn": ["t"],
         "$uid": {
-          ".write": "auth != null && $uid === auth.uid && ($track === 'forest' || $track === 'mountain' || $track === 'rain' || $track === 'desert' || $track === 'offroad')",
+          ".write": "auth != null && $uid === auth.uid && ($track === 'forest' || $track === 'mountain' || $track === 'rain' || $track === 'desert' || $track === 'offroad' || $track === 'snow')",
           ".validate": "newData.hasChildren(['n', 't'])",
           "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 14" },
           "t": { ".validate": "newData.isNumber() && newData.val() > 60 && newData.val() < 3600" },

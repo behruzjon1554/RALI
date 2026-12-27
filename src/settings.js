@@ -9,7 +9,7 @@ export const PRESETS = {
 };
 export function autoQuality() {
   const g = document.createElement('canvas').getContext('webgl2'); let n = ''; try { const e = g.getExtension('WEBGL_debug_renderer_info'); n = (e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)) + ''; } catch { } g?.getExtension('WEBGL_lose_context')?.loseContext(); const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;
-  if (isTouch) return /Adreno \(TM\) (7[3-9]\d|8\d\d)|Apple GPU|Mali-G(7[1-9]\d|[89]\d\d)|Immortalis|Xclipse 9/i.test(n) && mem >= 6 ? 'medium' : 'low'; if (/SwiftShader|llvmpipe|Basic Render/i.test(n)) return 'low'; return /Intel(?!.*Arc)|UHD|HD Graphics/i.test(n) ? 'medium' : 'high';
+  if (isTouch) return mem < 4 || /Adreno \(TM\) ([3-5]\d\d|6[01]\d)|Mali-(4|T|G3|G5[127]\b)|PowerVR/i.test(n) ? 'low' : 'medium'; if (/SwiftShader|llvmpipe|Basic Render/i.test(n)) return 'low'; return /Intel(?!.*Arc)|UHD|HD Graphics/i.test(n) ? 'medium' : 'high';
 }
 const KEY = 'ralli.v2', def = { lang: guessLang(), quality: 'auto', control: isTouch ? 'arrows' : 'keys', volume: .8, codriver: true, fps: false, sens: 1.3, cam: 0, name: '', color: 0, vehicle: 'car', assist: true, track: 'forest', fx: {} };
 let s; try { s = { ...def, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; const o = JSON.parse(localStorage.getItem('ralli.v1') || 'null'); if (o && !localStorage.getItem(KEY)) for (const k of ['lang', 'name', 'track', 'cam', 'volume', 'codriver']) if (o[k] !== undefined) s[k] = o[k]; } catch { s = { ...def }; }

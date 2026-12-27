@@ -1,8 +1,9 @@
 # Ralli-reyd yuk mashinasi -> truck.glb. Salon va ekipaj car.glb dan olinadi (kabina ichiga ko'tariladi),
 # kuzov, kabina, yuk qutisi, g'ildiraklar shu yerda yasaladi. Brend/logotip yo'q, faqat LOKDRIFT.
 # Ishlatish: python truck.py <car.glb> <tex papka> <chiqish.glb> [preview papka]
-import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, os; H0=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[H0,H0+'/../fleet']
 from common import *
+from sculpt import Sculpt
 CAR=sys.argv[1]; TEX=sys.argv[2]; OUT=sys.argv[3]; PREV=sys.argv[4] if len(sys.argv)>4 else None
 reset(); bpy.ops.import_scene.gltf(filepath=CAR)
 # import materiallarning asosiy rangini (baseColorFactor) qaytaramiz: aks holda eksportda oq bo'lib qoladi
@@ -58,14 +59,28 @@ def uv_paint(o,kind):
 def prism(name,prof,x0,x1,ms,bev=.07):
     n=len(prof); vs=[(x0,y,z) for y,z in prof]+[(x1,y,z) for y,z in prof]; fs=[list(range(n))[::-1],list(range(n,2*n))]+[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)]
     o=obj_from(name,vs,fs,ms,smooth=False); fix_normals(o); bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.bevel(bm,geom=list(bm.edges),offset=bev,segments=3,affect='EDGES',profile=.6); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data); bm.free(); return o
-CAB=prism('cab',[(1.1,1.05),(3.15,1.05),(3.17,1.6),(3.12,1.95),(2.97,2.65),(2.86,2.85),(1.1,2.85)],-1.2,1.2,[paint,cabin])
-modapply(CAB,'SOLIDIFY',thickness=.04,offset=-1,material_offset=1,material_offset_rim=1)
-def cutter(c,s,b=.06): o=box('cut',s,c,black,b,3); return o
-for c,s in (((0,3.1,2.30),(2.1,.9,.66)),((0,2.27,2.335),(2.9,1.15,.56))):
-    k=cutter(c,s); modapply(CAB,'BOOLEAN',operation='DIFFERENCE',object=k,solver='EXACT'); bpy.data.objects.remove(k)
-uv_paint(CAB,'cab'); autosmooth(CAB,32)
+BS=open(H0+'/../fleet/build.py').read(); seg_=lambda a,b: BS[BS.index(a):BS.index(b)]
+H_=dict(fy=3.19,ry=1.12,hw=1.19,hz=2.0,hx=1.0,R=.62,ww=.44,A=3.06,Bt=2.84,P=1.78,Ct=1.34,D=1.20,win=[(1.80,2.80),(1.42,1.68)],zb=[(1.12,1.03),(3.19,1.03)],W=[(1.12,1.17),(1.6,1.19),(2.6,1.19),(3.19,1.13)],zs=[(1.12,1.93),(3.19,1.90)],zc=[(1.12,1.97),(1.20,1.98),(3.06,1.97),(3.19,1.94)],
+  roof=[(1.34,2.83),(1.9,2.87),(2.5,2.87),(2.84,2.84)],gw=1.15,gt=1.07,rw=1.0,zt=-.10,nose=dict(r=.13,p=3.4,lean=.05,bow=.10),tail=dict(r=.05,p=5,lean=0,bow=0),fF=dict(b=.03,c=0,s=.7),fR=dict(b=0,c=0,s=.1))
+SC=Sculpt(H_,3,4); G=SC.G; I,J=G.shape[:2]; vs=[];fs=[];fm=[];gv=[]; dark=mat('dark',(.008,.008,.009),.35); bez=mat('bezel',(.03,.031,.034),.22,.3)
+for s in(1,-1):
+    o=len(vs); vs+=[tuple(G[i,j]*np.array([s,1,1])) for i in range(I) for j in range(J)]
+    for i in range(I-1):
+        for j in range(J-1):
+            r=SC.region(i,j); f=(o+i*J+j,o+i*J+j+1,o+(i+1)*J+j+1,o+(i+1)*J+j); f=f if s>0 else f[::-1]
+            if r>=2: gv.append((f,r))
+            else: fs.append(f); fm.append(r)
+exec(seg_('def clean(o):','BOD=clean('))
+CAB=clean(obj_from('cab',vs,fs,[paint,dark,cabin],fm)); GLS=clean(obj_from('g0',vs,[f for f,r in gv],[glass],[0]*len(gv)))
+for o_ in(CAB,GLS):
+    c0=Vector((0,2.1,1.9)); 
+    if sum((p.center-c0).dot(p.normal)*p.area for p in o_.data.polygons)<0: o_.data.flip_normals()
+bpy.context.view_layer.update(); T0=BVHTree.FromPolygons([v.co.copy() for v in CAB.data.vertices]+[v.co.copy() for v in GLS.data.vertices],[list(p.vertices) for p in CAB.data.polygons]+[[len(CAB.data.vertices)+i for i in p.vertices] for p in GLS.data.polygons])
+def hit(o,d): h=T0.ray_cast(Vector(o),Vector(d).normalized()); return h[0],h[1]
+modapply(CAB,'SOLIDIFY',thickness=.035,offset=-1,material_offset=2,material_offset_rim=1); k=cyl('arch',.74,4,(0,2.0,.62),dark,rot=(0,math.pi/2,0),seg=48); modapply(CAB,'BOOLEAN',operation='DIFFERENCE',object=k,solver='EXACT'); bpy.data.objects.remove(k)
+uv_paint(CAB,'cab'); autosmooth(CAB,38)
 # ---------- yuk qutisi ----------
-BOX=box('cargo',(2.44,4.15,1.6),(0,-1.125,1.95),paint,.06,3); uv_paint(BOX,'box')
+BOX=box('cargo',(2.44,4.15,1.6),(0,-1.125,1.95),paint,.13,6); uv_paint(BOX,'box')
 # qovurg'alar, tom bortigi
 ext=[]
 for y in (-.95+.0,-2.35):
@@ -75,7 +90,7 @@ for sx in (-1,1): ext.append(box('railL',(.05,3.95,.05),(sx*1.15,-1.125,2.80),fr
 # ---------- shassi, bamperlar, qanotlar ----------
 for sx in (-1,1): ext.append(box('rail',(.16,6.4,.26),(sx*.48,-.12,.86),frame,.02,1))
 for y in (2.9,1.0,-.9,-2.9): ext.append(box('cross',(1.0,.12,.16),(0,y,.86),frame,.01,1))
-ext.append(box('bumper',(2.46,.34,.42),(0,3.30,.80),black,.05,2)); ext.append(box('skid',(1.7,.9,.05),(0,3.05,.52),metal,.02,1,rot=(math.radians(-14),0,0)))
+ext.append(box('skid',(1.7,.9,.05),(0,3.05,.52),metal,.02,1,rot=(math.radians(-14),0,0)))
 for sx in (-1,1): ext.append(box('hook',(.08,.16,.10),(sx*.65,3.50,.72),redm,.015,1))
 ext.append(box('rbump',(2.44,.22,.30),(0,-3.30,.95),black,.04,2))
 for sx in (-1,1): ext.append(box('flap',(.46,.03,.55),(sx*1.0,-2.62,.62),rubber,.01,1)); ext.append(box('flapf',(.46,.03,.45),(sx*1.0,1.30,.72),rubber,.01,1))
@@ -94,19 +109,32 @@ for sx in (-1,1): ext.append(fender(sx*1.02,2.0,.70,.52,math.radians(15),math.ra
 for sx in (-1,1):
     ext.append(cyl('tank',.27,1.1,(sx*.92,.15,.78),chrome,rot=(math.pi/2,0,0),seg=24,bevel=.03))
     for z in (.70,1.0): ext.append(box('step',(.30,.40,.04),(sx*1.12,2.45,z),metal,.01,1))
-    ext.append(tube('marm',[(sx*1.18,3.0,2.30),(sx*1.38,3.06,2.42),(sx*1.48,2.98,2.50)],.022,black,8,3))
-    ext.append(box('mhouse',(.07,.18,.34),(sx*1.50,2.95,2.45),black,.03,2))
+    ext.append(tube('marm',[(sx*1.12,2.98,2.02),(sx*1.34,3.06,2.10),(sx*1.42,3.02,2.30)],.022,black,8,3))
+    ext.append(box('mhouse',(.07,.18,.34),(sx*1.42,3.0,2.30),black,.05,4))
 ext.append(tube('exh',[(-1.12,1.0,1.2),(-1.12,1.0,2.2),(-1.12,1.0,2.95)],.07,chrome,14,2)); ext.append(cyl('exhc',.085,.10,(-1.12,1.0,2.98),black,seg=16))
 ext.append(tube('snork',[(1.26,1.25,1.65),(1.26,1.25,2.6),(1.26,1.3,3.02),(1.20,1.55,3.08)],.075,black,14,3))
-ext.append(box('visor',(2.36,.30,.05),(0,3.0,2.82),black,.02,1,rot=(math.radians(-8),0,0)))
+ext.append(tube('visor',[(-1.02,2.90,2.80),(-.5,3.02,2.80),(.5,3.02,2.80),(1.02,2.90,2.80)],[(.10,.018)]*4,black,10,4))
 ext.append(box('hatch',(.7,.7,.06),(0,2.0,2.88),black,.03,2)); ext.append(tube('ant',[(.9,1.3,2.85),(.9,1.3,3.9)],.006,black,6,1,cap=False))
-# grill (3D panjaralar) va old chiroqlar
-for k in range(6): ext.append(box('gr',(1.68,.03,.035),(0,3.175,1.70-k*.09),frame,.008,1))
-LF=[];LG=[]
-for sx in (-1,1):
-    for x in (.95,.62):
-        LF.append(cyl('hl',.095,.04,(sx*x,3.48,.86),lampf,rot=(math.pi/2,0,0),seg=24)); LG.append(cyl('hlg',.11,.05,(sx*x,3.495,.86),lampg,rot=(math.pi/2,0,0),seg=24))
-        ext.append(cyl('hlr',.125,.08,(sx*x,3.45,.86),chrome,rot=(math.pi/2,0,0),seg=24))
+# panjara, farlar, choklar (yuzaga yotqizilgan)
+exec(seg_('def lay(','def lamp(')); exec(seg_('# choklar va qirralar',"d0,d1=DT['door']"))
+LF=[];LG=[]; FD=Vector((0,-1,0)); RV=Vector((1,0,0)); F0=Vector((0,3.2,0)); tr=lambda x,z0,z1,x1: [(-x,z1),(x,z1),(x1,z0),(-x1,z0)]
+for P_,m_,of in((tr(.80,1.32,1.80,.72),bez,.006),(tr(.76,1.35,1.77,.69),dark,.012)): ext.append(lay(spl(P_,4),F0,FD,RV,m_,of,.06))
+for k in range(5): z=1.40+k*.08; ext.append(lay([(-.70,z+.012),(.70,z+.012),(.70,z-.012),(-.70,z-.012)],F0,FD,RV,bez,.024,.08))
+ext.append(lay(spl(tr(1.02,1.06,1.24,.96),3),F0,FD,RV,black,.008,.07))
+for a_ in(((.86,1.62),(1.06,1.60),(1.07,1.34),(.86,1.32)),):
+    both(ext,lay(grow(spl(a_),1.16),F0,FD,RV,dark,.006)); both(ext,lay(spl(a_),F0,FD,RV,bez,.011))
+    for z in(1.54,1.41): both(ext,lay(circ(.965,z,.062),F0,FD,RV,chrome,.016)); both(LF,lay(circ(.965,z,.050),F0,FD,RV,lampf,.021))
+    both(LF,lay([(.875,1.605),(1.055,1.590),(1.055,1.578),(.875,1.592)],F0,FD,RV,lampf,.018)); both(LG,lay(spl(a_),F0,FD,RV,lampg,.034))
+seam([(1.80,1.92),(1.80,1.40),(1.74,1.10)],'S',dark,.006,.002); seam([(2.92,1.90),(2.94,1.55),(2.86,1.30)],'S',dark,.006,.002)
+for s_ in(-1,1):
+    h_,_=hit((3*s_,1.92,1.80),(-s_,0,0)); ext.append(box('hnd',(.03,.17,.03),(s_*(abs(h_.x)+.012),1.93,1.80),black,.012,3))
+for x in(-.5,.5):
+    for dx in(-.10,.10): ext.append(tube('wip',[(x+dx-.20,3.18,2.00),(x+dx+.18,3.06,2.10)],.010,black,6,2))
+bz=[]
+for t in np.linspace(-1,1,17): a_=max(0,abs(t)-.80)/.20; bz.append((t*1.22,3.40-.34*a_**2,.82))
+ext.append(tube('bmp',bz,[(.13,.19)]*17,black,14,2)); ext.append(tube('bmpp',[(p[0]*.985,p[1]+.105,p[2]+.02) for p in bz[2:-2]],[(.035,.10)]*13,metal,10,2))
+for sx in(-1,1):
+    for x in(.44,.74): LF.append(cyl('hl',.075,.03,(sx*x,3.545-(x-.4)*.05,.84),lampf,rot=(math.pi/2,0,0),seg=24)); ext.append(torus('hr',.082,.014,(sx*x,3.555-(x-.4)*.05,.84),chrome,rot=(math.pi/2,0,0),seg=24,rs=6))
 # tomdagi chiroq qatori
 ext.append(box('lbar',(1.9,.10,.10),(0,2.82,3.0),black,.02,1))
 for x in (-.75,-.25,.25,.75):
@@ -115,12 +143,8 @@ LR=[box('tl',(.26,.04,.12),(sx*.95,-3.42,.98),lampr,.01,1) for sx in (-1,1)]+[bo
 EXT=join('exterior',ext); LFo=join('lights_front',LF); LGo=join('lamp_glass',LG); LRo=join('lights_rear',LR)
 BODY=join('body',[CAB,BOX])
 # ---------- oynalar, lenta ----------
-yz=lambda z:3.12-(z-1.95)/.70*.15-.02
-GF=obj_from('glass_front',[(-1.06,yz(1.975),1.975),(1.06,yz(1.975),1.975),(1.06,yz(2.625),2.625),(-1.06,yz(2.625),2.625)],[(0,1,2,3)],[glassf],uvs=[(0,0),(1,0),(1,1),(0,1)])
-G=[]
-for sx in (-1,1): G.append(obj_from('gs',[(sx*1.185,1.71,2.065),(sx*1.185,2.84,2.065),(sx*1.185,2.84,2.605),(sx*1.185,1.71,2.605)],[(0,1,2,3)],[glass]))
-GL=join('glass',G)
-BN=obj_from('banner',[(-.98,yz(2.50)-.02,2.50),(.98,yz(2.50)-.02,2.50),(.98,yz(2.615)-.02,2.615),(-.98,yz(2.615)-.02,2.615)],[(0,1,2,3)],[banner],uvs=[(1,0),(0,0),(0,1),(1,1)])
+exec(seg_("    me=GLS.data; ws=","    for x,a in((-.40,.06)").replace('\n    ','\n').strip())
+GL=GLo; GF=GFo
 # ---------- g'ildirak (o'ng tomonga qaragan, o'q +X) ----------
 def rev(name,pts,m,seg=48):
     vs=[];fs=[];n=len(pts)
@@ -130,19 +154,8 @@ def rev(name,pts,m,seg=48):
     for i in range(seg):
         for j in range(n-1): q=i*n+j; w=((i+1)%seg)*n+j; fs.append((q,q+1,w+1,w))
     o=obj_from(name,vs,fs,[m]); fix_normals(o); autosmooth(o,50); return o
-Rw=.62
-wh=[rev('ty',[(-.20,.40),(-.215,.44),(-.225,.52),(-.215,.585),(-.19,.605),(0,.607),(.19,.605),(.215,.585),(.225,.52),(.215,.44),(.20,.40)],rubber,64)]
-for i in range(22):  # yirik protektor (V shakl)
-    a=2*math.pi*i/22
-    for sx in (-1,1):
-        aa=a+(.5 if sx>0 else 0)*2*math.pi/22
-        wh.append(box('lug',(.15,.13,.035),(sx*.11,.607*math.cos(aa),.607*math.sin(aa)),rubber,.008,1,rot=(aa-math.pi/2,0,math.radians(18*sx))))
-wh.append(rev('ri',[(-.17,.40),(-.16,.41),(-.12,.38),(.10,.37),(.14,.39),(.165,.41),(.175,.40),(.17,.385),(.15,.36),(.12,.34),(-.12,.35)],rim,48))
-wh.append(rev('dsk',[(.10,.34),(.12,.30),(.13,.16),(.15,.12),(.15,.0)],rim,40))
-for i in range(8): a=2*math.pi*(i+.5)/8; wh.append(cyl('hole',.045,.03,(.125,.23*math.cos(a),.23*math.sin(a)),frame,rot=(0,math.pi/2,0),seg=14))
-wh.append(cyl('hub',.11,.10,(.18,0,0),metal,rot=(0,math.pi/2,0),bevel=.015,seg=24))
-for i in range(10): a=2*math.pi*i/10; wh.append(cyl('nut',.016,.03,(.235,.08*math.cos(a),.08*math.sin(a)),chrome,rot=(0,math.pi/2,0),seg=6))
-wh.append(tube('ctis',[(.24,0,0),(.30,0,.03),(.30,0,.22)],.012,metal,6,2)); wh.append(cyl('drum',.30,.12,(-.06,0,0),frame,rot=(0,math.pi/2,0),seg=32))
+Rw=.62; R=.62; X=['beadlock']; ID='truck'; tyre=mat('tyre',(.020,.020,.021),.86); rimm=mat('rim_tr',(.74,.74,.73),.32,.6); refl=mat('refl',(.62,.64,.67),.16,.9); redm=mat('trim_red',(.55,.02,.02),.22)
+exec(seg_("w2=H_['ww']/2;","WH=join('wheel',wh)"))
 WH=join('wheel',wh); WH.location=(1.0,2.0,Rw)
 # zaxira g'ildirak kabina orqasida
 SP=WH.copy(); SP.data=WH.data.copy(); bpy.context.scene.collection.objects.link(SP); SP.location=(0,1.02,1.90); SP.rotation_euler=(0,0,math.pi/2); EXT2=join('exterior',[EXT,SP])
@@ -164,7 +177,7 @@ def ao(objs,ext_objs,maxd=.6,ns=36):
                 w+=c; h=t.ray_cast(p,d,maxd)
                 if h[0] is not None: s+=c*(1-(h[3]/maxd))**.7
             a=.25+.75*(1-s/max(w,1e-6)); ca.data[i].color_srgb=(a**.75,)*3+(1,)
-ao([BODY,EXT2],[BODY,EXT2]); ao([WH],[WH],.15)
+ao([BODY,EXT2],[BODY,EXT2],.6,26); ao([WH],[WH],.15)
 for o in(LFo,LRo):
     for a in list(o.data.color_attributes): o.data.color_attributes.remove(a)
     ca=o.data.color_attributes.new('Col','BYTE_COLOR','POINT'); [setattr(d,'color_srgb',(1,1,1,1)) for d in ca.data]
