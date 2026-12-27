@@ -61,6 +61,13 @@ Ko'rinishni burish: ekranni surish. Gamepad ham ishlaydi.
 - Yuk mashinasi va cho'l fayllari faqat kerak bo'lganda yuklanadi, boshqa trassalar sekinlashmaydi.
 - Model `tools/blender/truck.py` (salon `car.glb` dan olinadi), bo'yoq `tools/blender/truck_livery.py`, qum teksturalari `tools/desert_tex.py` (Poly Haven: gravelly_sand, dense_sand, CC0). Haqiqiy brend yoki logotip yo'q.
 
+### Cho'l marafoni (`desert/`)
+
+Alohida rejim, faqat menyudan kirilganda yuklanadi. `stage.js`: relyef, marshrut, yo'l kitobi va qum fizikasi; `world.js`: ko'rinish; `game.js`: qoidalar va HUD; `text.js`: uch tildagi matnlar.
+
+- **Tayyor (1-qadam):** baland qumtepalar bosqichi (14,4 km), Prototip mashina, yo'l kitobi, kompas, odometr, 300 m dan ko'rinadigan nuqtalar, o'tkazib yuborish jarimasi (+30 s), qumga botish va qazib chiqish (tugma yoki E), mashinani tiklash (+10 s).
+- **Keyin:** kanyon va tekislik, Bagi va Yuk mashinasi, kun vaqti; shikast, ag'darilish, vertolyot; marafon, lager, raqiblar, podium; onlayn, takrorlash va dron kamerasi.
+
 ### Realistik mashinalar, qorli trassa, tez yurishda boshqaruv
 
 - **13 ta mashina** egri yuzali kuzov bilan: `tools/fleet/shapes.py` (shakl), `details.py` (fara, panjara, choklar), `build.py` (Blender), yuk mashinasi `tools/blender/truck.py`. Suratlar: `docs/cars/`.

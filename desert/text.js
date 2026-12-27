@@ -1,0 +1,15 @@
+// Yo'l kitobi matnlari va shturman gaplari: uz / ru / en
+import { lang } from '../src/i18n.js';
+const T = {
+  uz: { R: "o'ngga", L: 'chapga', cp: 'Nuqta', miss: "Nuqta o'tib ketdi", pen: 'Jarima', bog: 'Qumga botding!', dig: 'Qazib chiqish', digging: 'Qazilyapti…', out: 'Chiqdik, ket!', lost: "Noto'g'ri ketyapsan", see: "Nuqtani ko'ryapman, to'g'ri unga", fin: 'marra', stage: '1-bosqich: Baland qumtepalar', how: "Yo'l yo'q. Kompasdagi sariq belgini markazda ushla, masofani yo'l kitobidan o'qi. Dyunaga tezlik bilan chiq.", d1: 'dyuna', d2: "ehtiyot bo'l, katta dyuna", d3: 'diqqat, chuqur', go: 'Kurs', cap: 'KURS', left: 'qoldi', again: 'Yana', menu: 'Menyu', time: 'Toza vaqt', wps: 'Nuqtalar', digs: 'Botish', best: 'Eng yaxshi', first: 'Yangi rekord!', reset: "Mashina to'g'rilandi" },
+  ru: { R: 'направо', L: 'налево', cp: 'Точка', miss: 'Точка пропущена', pen: 'Штраф', bog: 'Застрял в песке!', dig: 'Откопать', digging: 'Копаем…', out: 'Вышли, поехали!', lost: 'Едем не туда', see: 'Вижу точку, прямо на неё', fin: 'финиш', stage: 'Этап 1: Высокие дюны', how: 'Дороги нет. Держи жёлтую метку компаса по центру, расстояние смотри в роудбуке. На дюну заезжай с разгона.', d1: 'дюна', d2: 'осторожно, большая дюна', d3: 'внимание, яма', go: 'Курс', cap: 'КУРС', left: 'осталось', again: 'Ещё раз', menu: 'Меню', time: 'Чистое время', wps: 'Точки', digs: 'Застрял', best: 'Лучшее', first: 'Новый рекорд!', reset: 'Машина поставлена на колёса' },
+  en: { R: 'right', L: 'left', cp: 'Waypoint', miss: 'Waypoint missed', pen: 'Penalty', bog: 'Stuck in sand!', dig: 'Dig out', digging: 'Digging…', out: 'We are out, go!', lost: 'Wrong way', see: 'I see the waypoint, straight at it', fin: 'finish', stage: 'Stage 1: High dunes', how: 'There is no road. Keep the yellow compass mark centred and read distances from the roadbook. Hit dunes with speed.', d1: 'dune', d2: 'careful, big dune', d3: 'caution, deep drop', go: 'Heading', cap: 'CAP', left: 'left', again: 'Again', menu: 'Menu', time: 'Clean time', wps: 'Waypoints', digs: 'Stuck', best: 'Best', first: 'New record!', reset: 'Car back on its wheels' },
+};
+export const x = k => T[lang()][k] ?? T.en[k];
+const IN = { uz: m => `${m} metrdan keyin `, ru: m => `через ${m} метров `, en: m => `in ${m} meters, ` };
+export const inM = m => (IN[lang()] || IN.en)(m);
+const W = { uz: ['', 'bir', 'ikki', 'uch', "to'rt", 'besh', 'olti'], ru: ['', 'один', 'два', 'три', 'четыре', 'пять', 'шесть'], en: ['', 'one', 'two', 'three', 'four', 'five', 'six'] };
+export const num = n => (W[lang()] || W.en)[n] || n;
+// o'zbek ovozi yo'q telefonda rus ovozi o'qishi uchun kirillcha yozuv
+const N = { 300: 'уч юз', 200: 'икки юз', 100: 'юз' }, C2 = { "o'": 'у', "g'": 'г', sh: 'ш', ch: 'ч', yo: 'ё', yu: 'ю', ya: 'я', ye: 'е' }, C1 = { a: 'а', b: 'б', d: 'д', e: 'э', f: 'ф', g: 'г', h: 'х', i: 'и', j: 'ж', k: 'к', l: 'л', m: 'м', n: 'н', o: 'о', p: 'п', q: 'к', r: 'р', s: 'с', t: 'т', u: 'у', v: 'в', x: 'х', y: 'й', z: 'з' };
+export const cyr = s => s.toLowerCase().replace(/\d+/g, d => N[d] || d).replace(/o'|g'|sh|ch|yo|yu|ya|ye/g, m => C2[m]).replace(/[a-z]/g, c => C1[c] || c);

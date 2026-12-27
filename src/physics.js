@@ -47,7 +47,7 @@ export class Vehicle {
     let rev = this.brake > .1 && vf < 1.0 && this.throttle < .1, drive = 0;
     if (rev) drive = vf > -9 ? -3600 * K * this.brake : 0; else if (this.shift <= 0) drive = this.throttle * Math.min(C.fmax * 1.12 * (1 - .07 * this.gear + .07), C.power * 1.38 / Math.max(vf, 6)) * this.power * (C.vmax ? clamp((C.vmax - kmh) / 4, 0, 1) : 1) * (this.cut || 1);
     if (this.throttle < .05 && !rev) drive -= clamp(vf, -1, 1) * 420 * K;
-    if (!rev && this.player && this.throttle > .3 && f[1] > 0) drive += m * G * Math.min(.45, f[1]) * .8;   // tikka tepalikda tezlik o'lib qolmasin
+    if (!rev && this.player && this.throttle > .3 && f[1] > 0) drive += m * G * Math.min(.45, f[1]) * .8 * (T.T.hill ?? 1);   // tikka tepalikda tezlik o'lib qolmasin
     const brk = rev ? 0 : this.brake * 9800 * K; let nC = 0, off = 0, slipSum = 0; const F = [0, -m * G, 0];
     let tx = 0, ty = 0, tz = 0; this.maxd = 0;
     for (let i = 0; i < 4; i++) {
