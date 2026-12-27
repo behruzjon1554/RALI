@@ -1,0 +1,9 @@
+// Avariya ovozlari: metall zarbasi, oyna sinishi, yerga tushish gumburlashi. Bir marta hisoblanadi, keyin qayta ishlatiladi
+export function makeBuffers(ctx) {
+  const sr = 22050, r = Math.random, mk = (sec, f) => { const n = sr * sec | 0, b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0); f(d, n); let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] *= .9 / (m || 1); return b; };
+  const metal = mk(1.3, (d, n) => { // tunuka: nogarmonik jaranglash + ezilish shovqini
+    const P = Array.from({ length: 16 }, (_, i) => [140 * Math.pow(1.32, i) * (.94 + r() * .12), 5 + i * 1.3 + r() * 4, (1 - i / 22) * (.4 + r() * .6), r() * 6.28]); let y = 0; for (let i = 0; i < n; i++) { const t = i / sr; let s = 0; for (const [f, k, a, p] of P) s += Math.sin(6.2832 * f * t + p) * a * Math.exp(-k * t); y += ((r() * 2 - 1) - y) * .45; const cr = (r() < .012 * Math.exp(-t * 4) ? (r() * 2 - 1) * 3 : 0); d[i] = s * .16 + y * Math.exp(-t * 13) * 2.2 + cr * Math.exp(-t * 3) * .5 + Math.sin(6.2832 * (75 * t - 38 * t * t)) * Math.exp(-t * 11) * 1.6; } });
+  const glass = mk(1.1, (d, n) => { for (let i = 0; i < n; i++) { const t = i / sr; d[i] = (r() * 2 - 1) * Math.exp(-t * 38) * .8; } for (let j = 0; j < 46; j++) { const a = (r() ** 1.8 * .8 * sr) | 0, f = 2600 + r() * 5200, k = 26 + r() * 50, v = .12 + r() * .3; for (let i = 0; i < sr * .18 && a + i < n; i++) d[a + i] += Math.sin(6.2832 * f * i / sr) * Math.exp(-k * i / sr) * v; } });
+  const thud = mk(1.0, (d, n) => { let y = 0, z = 0; for (let i = 0; i < n; i++) { const t = i / sr; y += ((r() * 2 - 1) - y) * .10; z += ((r() * 2 - 1) - z) * .4; d[i] = Math.sin(6.2832 * (92 * t - 42 * t * t)) * Math.exp(-t * 7) * 1.1 + y * Math.exp(-t * 6) * 3.2 + z * Math.exp(-t * 15) * .6; } });
+  return { metal, glass, thud };
+}

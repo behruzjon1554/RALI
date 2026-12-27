@@ -9,6 +9,7 @@ import { stats, saveP, raceCoins } from '../src/progress.js';
 import { buildStage, settle, sand, dug, tune } from './stage.js';
 import { DesertWorld } from './world.js';
 import { Fans } from '../src/fans.js';
+import { Crash } from '../src/crash.js';
 import { Life } from './life.js';
 import { COLORS } from '../src/car.js';
 import { x, inM, num, cyr } from './text.js';
@@ -23,7 +24,7 @@ export class DesertGame extends Game {
   async load(id, onp) {
     await ensureAssets(this.a, this.r, this.q, { models: [...new Set([veh(), 'raid', 'buggy'])], desert: true }, onp); if (this.world) return; const T = this.track = cache[id] || (cache[id] = buildStage(id)); this.trackId = id; const w = this.world = new DesertWorld(this.r, this.a, this.q); await w.build(T, { start: t('start'), finish: t('finish') }, onp);
     this.wet = false; this.dry = true; this.fogD = .00042; this.cam.far = 60000; this.snow = false; this.rain = null; this.lensM = null; this.flash = 0; this.parts = new Particles(w.scene, this.a.tex.puff, Math.max(170, Math.round(this.q.parts * 2.4)), false, true, false); this.parts.m.uniforms.dc.value.set(.95, .66, .40); this.trails = new Trails(w.scene, this.q.mini ? 700 : this.q.lite ? 1500 : 3000, .55, 0x6b3a16);
-    this.life = new Life(this); this.fans = new Fans(this, this.life.fanSpots(), { lo: 22, hi: 31, dodge: [17, 7] }); this.start(); w.updateVeg(this.cam); try { await this.r.compileAsync(w.scene, this.cam); } catch { } this.render(0);
+    this.life = new Life(this); this.fans = new Fans(this, this.life.fanSpots(), { lo: 22, hi: 31, dodge: [17, 7] }); this.crash = new Crash(this); this.start(); w.updateVeg(this.cam); try { await this.r.compileAsync(w.scene, this.cam); } catch { } this.render(0);
   }
   start() {
     this.showVeh = veh(); super.start('solo'); this.showVeh = null; this.mode = 'desert'; const v = this.me.v, T = this.track; v.assist = false; v.C = tune(v.C, T); v.bog = v.free = 0; dug(v, T); v.free = 0;
@@ -33,10 +34,10 @@ export class DesertGame extends Game {
   }
   speak(txt, urgent = true) { const vo = this.sound.voice?.(); this.sound.say(vo && vo[1] === 'cyr' ? cyr(txt) : txt, urgent); this.talk(1.6); }
   // yo'lga emas, turgan joyida oyoqqa turg'azadi
-  reset(c = this.me) { if (!c?.me || this.state === 'done') return; const v = c.v, T = this.track, h = Math.atan2(-v.R[2], v.R[8]); v.place(v.p[0], 0, v.p[2], h); v.p[1] = T.ground(v.p[0], v.p[2]) + .15; dug(v, T); this.digT = 0; this.snapPrev(c); this.cut = true; this.upT = 0; }
+  reset(c = this.me) { if (!c?.me || this.state === 'done') return; if (c.crash) this.crash.free(c); const v = c.v, T = this.track, h = Math.atan2(-v.R[2], v.R[8]); v.place(v.p[0], 0, v.p[2], h); v.p[1] = T.ground(v.p[0], v.p[2]) + .15; dug(v, T); this.digT = 0; this.snapPrev(c); this.cut = true; this.upT = 0; }
   dig() { if (this.me?.v.bog >= 1 && !this.digT && this.state === 'race') { this.digT = DIG; this.digs++; } }
   step() {
-    const v = this.me.v; if (this.pilot) this.drive(v); super.step(); if (this.state !== 'race') return; settle(v, this.track, DT); sand(v, this.track, DT, this.digT ? 0 : v.throttle); this.life.rivalStep(DT);
+    const v = this.me.v; if (this.pilot) this.drive(v); super.step(); if (this.state !== 'race' || this.me.crash) { if (this.me.crash) this.life.rivalStep(DT); return; } settle(v, this.track, DT); sand(v, this.track, DT, this.digT ? 0 : v.throttle); this.life.rivalStep(DT);
     if (this.digT && (this.digT -= DT) <= 0) { this.digT = 0; dug(v, this.track); this.ui.note(x('out'), 'good'); this.speak(x('out')); }
   }
   // sinov uchun avtomat haydovchi (keyingi bosqichda raqiblar shu asosda)
@@ -52,7 +53,7 @@ export class DesertGame extends Game {
     // ---- adashish: nuqtadan uzoqlashyaptimi ----
     const dir = v.speed > 5 ? Math.atan2(v.v[0], -v.v[2]) : this.hdg, e = wrap(br - dir); this.lostT = v.speed > 4 && (Math.abs(e) > 1.25 || Math.abs(this.off) > 260) ? this.lostT + dt : Math.max(0, this.lostT - dt * 2); this.lostCd -= dt; this.lost = this.lostT > 2.5; if (this.lost && this.lostCd <= 0) { this.lostCd = 9; const s = wrap(br - this.hdg) > 0 ? 'R' : 'L'; this.ui.note(`${x('lost')}: ${x(s)}`, 'warn', s + '3'); this.speak(`${x('lost')}, ${x(s)}`); me.view.point = 1; }
     if (v.impact > .04) { this.sound.crash(v.impact * .7); this.shake = Math.max(this.shake, v.impact * 1.1); navigator.vibrate?.(30 + v.impact * 130); } if (v.impact > .3) { this.badN++; this.fans.ev('crash'); } v.impact = 0; if (v.landing) { this.shake = Math.max(this.shake, v.landing * .8); this.sound.hit(.5 * v.landing, 130, .35); this.puff(v, v.landing); v.landing = 0; }
-    this.upT = v.R[4] < .25 && v.speed < 4 ? this.upT + dt : 0; if (this.upT > 1.5 || !isFinite(v.p[0])) this.reset();
+    this.upT = !me.crash && v.R[4] < .25 && v.speed < 4 ? this.upT + dt : 0; if (this.upT > 1.5 || !isFinite(v.p[0])) this.reset();
     if (v.bog >= 1 && !this.bogged) { this.ui.note(x('bog'), 'bad'); this.speak(x('bog')); } this.bogged = v.bog >= 1;
   }
   // shturman: 300 m oldin burilish, dyuna oldidan ogohlantirish
@@ -71,7 +72,7 @@ export class DesertGame extends Game {
     const U = this.ui, me = this.me, n = this.track.wps.length, bd = times.get(this.trackId), row = (a, b) => `<li><b>${a}</b><span>${b}</span></li>`; U.page('mid res', `<h2>${me.place}. ${t('pos')}</h2><div class="big">${fmt(me.fin)}</div>${this.record ? `<p class="rec">${x('first')}</p>` : `<p class="mt">${x('best')} ${fmt(bd[0]?.t)}</p>`}<p class="cg">${U.cn(this.coinsGot, 1)}</p><ul class="dr">${row(x('wps'), `${n - this.missed} / ${n}`)}${row(x('digs'), this.digs)}${row(t('fanHits'), this.fans.hits)}${row(t('fansN'), `${this.fans.num()} (${this.fans.gained >= 0 ? '+' : ''}${this.fans.gained})`)}</ul><div class="rowb"><button class="go" data-a="re">${x('again')}</button><button class="ln" data-a="menu">${x('menu')}</button></div>`, { re: () => this.app.playDesert(), menu: () => { this.app.idle(); U.menu(); } });
   }
   // ---- ko'rinish: qalin qum buluti ----
-  render(dt) { super.render(dt); if (!this.life || !this.world || !this.me || this.state === 'idle' || this.paused || this.state === 'done' && this.time - (this.doneT ||= this.time) > 1.4) return; const e = $('dCam'); if (e?.offsetWidth) this.life.camera(view.rect(e), this.vw, this.vh); }
+  render(dt) { super.render(dt); if (!this.life || !this.world || !this.me || this.state === 'idle' || this.paused || this.crash?.play || this.state === 'done' && this.time - (this.doneT ||= this.time) > 1.4) return; const e = $('dCam'); if (e?.offsetWidth) this.life.camera(view.rect(e), this.vw, this.vh); }
   zoneIn(i, k) { $('dHow').innerHTML = `<b>${i + 1}/4</b> ${x('z_' + k)}`; this.howT = 3.2; }
   view(dt) { super.view(dt); if (this.me && this.life) this.life.update(dt); for (const c of this.cars) if (c.rival) { const d = this.cam.position.distanceToSquared(c.view.root.position), sh = d < 4900; c.view.root.visible = d < (this.q.mini ? 28900 : this.q.lite ? 36100 : 96100); if (c.sh !== sh) { c.sh = sh; c.view.root.traverse(o => { if (o.isMesh) { o.userData.cs ??= o.castShadow; o.castShadow = sh && o.userData.cs; } }); } } if (dt) for (const c of this.cars) if (c.rival && c.v.nC && c.v.speed > 8 && this.cam.position.distanceToSquared(c.view.root.position) < 160 * 160 && Math.random() < dt * 34 * Math.max(.5, this.q.dust)) { const r = Math.random, w = c.v.wheels[2 + (r() * 2 | 0)]; this.parts.emit(w.gx, w.gy + .3, w.gz, c.v.v[0] * .25 + (r() - .5) * 3, 1.6 + r() * 2.4, c.v.v[2] * .25 + (r() - .5) * 3, 1.1, 5 + r() * 3, 1.6 + r() * 1.2, .34, 0); } const v = this.me?.v; if (!v || !dt || v.nC === 0 || v.speed < 5) return; const k = Math.min(1, v.speed / 34), r = Math.random; this.de = (this.de || 0) + dt * Math.max(.45, this.q.dust) * (14 + 60 * k + v.slip * 50); while (this.de > 1) { this.de--; const w = v.wheels[2 + (r() * 2 | 0)]; this.parts.emit(w.gx + (r() - .5) * .7, w.gy + .15, w.gz + (r() - .5) * .7, v.v[0] * .62 + (r() - .5) * 3, 1.2 + r() * 2.6 * k, v.v[2] * .62 + (r() - .5) * 3, .7 + r() * .5, 3.4 + r() * 3 + v.slip * 2, 1.0 + r() * 1.5, .42 + .25 * r(), 0); } }
   puff(v, k) { const r = Math.random; for (let i = 0; i < 26 * Math.min(1, k) * Math.max(.4, this.q.dust); i++) { const a = r() * 6.28; this.parts.emit(v.p[0] + Math.cos(a) * 1.2, v.p[1] - .1, v.p[2] + Math.sin(a) * 1.8, v.v[0] * .4 + Math.cos(a) * 4, 1 + r() * 2.4, v.v[2] * .4 + Math.sin(a) * 4, .4, 3.2 + r() * 2, 1 + r() * 1.2, .28, 0); } }
@@ -85,7 +86,7 @@ export class DesertGame extends Game {
     if ((this.hf = (this.hf || 0) + 1) % 3) return; const v = this.me.v, bog = v.bog >= 1 && this.state === 'race', d = $('dDig'); if (d.hidden === bog) d.hidden = !bog; if (bog) { d.firstElementChild.style.transform = `scaleX(${this.digT ? 1 - this.digT / DIG : 0})`; const s = x(this.digT ? 'digging' : 'dig'); if (d.lastElementChild.textContent !== s) d.lastElementChild.textContent = s; }
     const h = $('dHow'), on = this.howT > 0; if (h.hidden === on) h.hidden = !on;
   }
-  close() { document.body.classList.remove('desert'); for (const id of ['dBox', 'dDig']) $(id)?.remove(); removeEventListener('keydown', this.key); this.fans?.dispose(); this.fans = null; this.clearCars(); this.world?.dispose(); this.world = null; this.track = null; }
+  close() { document.body.classList.remove('desert'); for (const id of ['dBox', 'dDig']) $(id)?.remove(); removeEventListener('keydown', this.key); this.fans?.dispose(); this.fans = null; this.crash?.dispose(); this.crash = null; this.clearCars(); this.world?.dispose(); this.world = null; this.track = null; }
 }
 function dom(g) {
   if (!$('dCss')) { const l = document.createElement('link'); l.id = 'dCss'; l.rel = 'stylesheet'; l.href = new URL('./desert.css', import.meta.url).href; document.head.appendChild(l); } if ($('dBox')) return; const b = document.createElement('div'); b.id = 'dBox'; b.innerHTML = `<div id="dCam"><b>LIVE</b></div><p id="dHow"><b>${x('stage')}</b> ${x('how')}</p>`; $('hud').appendChild(b); const d = document.createElement('button'); d.id = 'dDig'; d.hidden = true; d.innerHTML = '<i></i><span></span>'; const f = e => { e.preventDefault(); e.stopPropagation(); g.dig(); }; d.addEventListener('touchstart', f, { passive: false }); d.addEventListener('click', f); $('hud').appendChild(d); addEventListener('keydown', g.key = e => { if (e.code === 'KeyE') g.dig(); });

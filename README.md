@@ -65,6 +65,13 @@ Ko'rinishni burish: ekranni surish. Gamepad ham ishlaydi.
 
 Har o'zgarishda `version.json` dagi `v` va `index.html` dagi `V` ni bir xil yangi qiymatga almashtir: o'yinchilarda sahifa o'zi yangilanadi.
 
+### Avariya (`src/crash.js`)
+
+1-bosqich: yondan urilish. Raqib 100 km/soatdan tez kelib yonga tegsa, urilgan mashina cannon-es (`vendor/cannon/`, MIT) dagi qattiq jismga aylanadi: impuls va moment bilan uchadi, 2-4 marta ag'dariladi, to'xtagach o'sha joyda g'ildirakka turadi. Vaqt sekinlashadi (onlaynda yo'q), kamera yondan ko'rsatadi, eshik ochilib haydovchi tushadi, "Qayta ko'rish" 3 burchakdan o'ynaydi.
+
+- Kuch, chegara, sekinlashuv, bo'laklar soni: `CRASH` obyekti. Ovozlar: `src/crashsound.js`. Sinov: Pauza -> Avariya sinovi (yondan).
+- Navbatda: orqadan urilish, oldidan urilish, burilishda ag'darilish, qism uzilishi.
+
 ### Muxlislar (`src/fans.js`)
 
 Hamma trassa va cho'l uchun bitta tizim: yo'l chetidan 4-8 m da guruhlar, burilishlarda telefon bilan oluvchilar, ismli bannerlar, yo'lga chiqadigan odam, urilganda ragdoll.

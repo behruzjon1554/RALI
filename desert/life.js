@@ -55,7 +55,7 @@ export class Life {
     const gap = c.prog - g.me.prog, lag = Math.max(0, g.clock * 62.5 - g.me.prog - 260) * 1.7, want = cl((c.meet + lag - g.me.prog) * .06, -38, 250) + 14 * Math.sin(g.time * .23 + c.slot * 1.9), cap = 62.6 + cl((want - gap) * .11, -15, 5.5); v.throttle = v.speed < cap ? 1 : 0; v.brake = 0; v.hand = 0; if (c.fin != null) { v.throttle = 0; v.brake = v.vf > 2 ? .5 : 0; }
     c.slow = v.speed < 4 || v.R[4] < .3 ? (c.slow || 0) + dt : 0; if (c.slow > 2.2 && c.fin == null) { c.slow = 0; const q = T.at(c.prog + 6, c.lane); v.place(q.x, q.y, q.z, q.h); v.v = [Math.sin(q.h) * 20, 0, -Math.cos(q.h) * 20]; g.snapPrev(c); }
   }
-  rivalStep(dt) { for (const c of this.g.cars) if (c.rival) { c.v.free = 9; c.v.bog = 0; settle(c.v, this.T, dt); sand(c.v, this.T, dt, c.v.throttle); } }
+  rivalStep(dt) { for (const c of this.g.cars) if (c.rival && !c.crash) { c.v.free = 9; c.v.bog = 0; settle(c.v, this.T, dt); sand(c.v, this.T, dt, c.v.throttle); } }
   // ---- har kadr ----
   update(dt) {
     const g = this.g, me = g.me, v = me.v, T = this.T, time = g.time; this.air(me.prog || 0, false, dt); const C = g.cam.position; 
