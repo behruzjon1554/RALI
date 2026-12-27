@@ -110,3 +110,6 @@ body.drive #hUnl small{font-size:.72em;background:rgba(14,19,22,.7);padding:.15e
 body.drive #hToast{bottom:auto;top:max(9vmin,58px);font-size:.8em;padding:.35em .8em;opacity:0}body.drive #hToast.on{opacity:.9}
 .tk.snow canvas{background:#5b6b7a}.rk.snow{border-color:#cfe0ee}
 .tracks{grid-template-columns:repeat(3,1fr);max-width:46em;gap:.5em}.tk canvas{height:4.6em;object-fit:contain}.tk span{padding-top:.3em}.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tk b,.tk em{display:block}.tk em{white-space:nowrap;margin-top:.15em}.cols .tk>span{padding:.5em .6em}.cols .tk b{font-size:.95em;line-height:1.15}.cols .tk em{font-size:.74em}
+.gb{position:fixed;right:calc(1.2em + var(--sr));bottom:calc(1em + var(--sb));display:flex;align-items:center;gap:.5em 1em;flex-wrap:wrap;justify-content:flex-end;max-width:48%;background:rgba(14,19,22,.86);border-radius:.6em;padding:.6em .9em}.gb b{display:block;font-size:1.1em}.gb small{color:var(--dim)}.gb .go{font-size:1.05em;align-self:auto;display:flex;gap:.5em;align-items:center}.gb .go:disabled{filter:grayscale(1) brightness(.65)}.gb em{font-style:normal;font-size:.82em;color:var(--route);width:100%;text-align:right}.gb.ld{opacity:.55}
+.cv{display:flex;justify-content:space-between;align-items:center;gap:.8em;text-align:left}.cv em{font-style:normal;color:var(--route);font-weight:700;font-size:.9em}

@@ -55,7 +55,7 @@
         }
       }
     },
-    "scores": {
+    "scores2": {
       "$track": {
         ".read": true,
         ".indexOn": ["t"],

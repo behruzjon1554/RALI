@@ -15,7 +15,8 @@ const KEY = 'ralli.v2', def = { lang: guessLang(), quality: 'auto', control: isT
 let s; try { s = { ...def, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; const o = JSON.parse(localStorage.getItem('ralli.v1') || 'null'); if (o && !localStorage.getItem(KEY)) for (const k of ['lang', 'name', 'track', 'cam', 'volume', 'codriver']) if (o[k] !== undefined) s[k] = o[k]; } catch { s = { ...def }; }
 const P = new URLSearchParams(location.search); if (!s.bench3) { delete s.autoTier; delete s.autoLow; } if (s.quality === 'ultra') s.quality = 'high'; if (P.get('q')) s.quality = P.get('q'); if (P.get('lang')) s.lang = P.get('lang');
 export const settings = s, params = P; export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { } };
-// natijalar jadvali (qurilmada)
+// natijalar jadvali (qurilmada). SEASON oshsa hamma rekordlar 0 dan boshlanadi (tanga, mashina, titullar qoladi)
+export const SEASON = 2; try { if (+localStorage.getItem('ralli.season') !== SEASON) { for (const k of Object.keys(localStorage)) if (k.startsWith('ralli.times.') || k === 'ralli.board') localStorage.removeItem(k); localStorage.setItem('ralli.season', SEASON); } } catch { }
 export const times = { get: tr => { try { return JSON.parse(localStorage.getItem('ralli.times.' + tr) || '[]'); } catch { return []; } }, add: (tr, r) => { const l = times.get(tr); l.push(r); l.sort((a, b) => a.t - b.t); const o = l.slice(0, 10); try { localStorage.setItem('ralli.times.' + tr, JSON.stringify(o)); } catch { } return o.indexOf(r); } };
 export const fmt = t => { if (t == null || !isFinite(t)) return '--:--.--'; const m = Math.floor(t / 60), x = t - m * 60; return m + ':' + (x < 10 ? '0' : '') + (Math.floor(x * 100 + 1e-6) / 100).toFixed(2); };
 

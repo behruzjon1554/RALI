@@ -24,7 +24,7 @@ export class Vehicle {
   constructor(track, spec = CAR) {
     this.track = track; this.C = spec; this.p = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.v = [0, 0, 0]; this.w = [0, 0, 0];
     this.steer = 0; this.throttle = 0; this.brake = 0; this.hand = 0; this.inSteer = 0;
-    this.gear = 1; this.rpm = 900; this.shift = 0; this.speed = 0; this.vf = 0; this.vr = 0; this.air = 0; this.impact = 0; this.impactAcc = 0; this.landing = 0; this.surf = { d: 0, lat: 0, s: 0, i: 0 }; this.offroad = 0; this.power = 1; this.grip = 1; this.upside = 0; this.assist = false; this.colliders = null;
+    this.gear = 1; this.rpm = 900; this.shift = 0; this.speed = 0; this.vf = 0; this.vr = 0; this.air = 0; this.impact = 0; this.impactAcc = 0; this.landing = 0; this.surf = { d: 0, lat: 0, s: 0, i: 0 }; this.offroad = 0; this.power = 1; this.grip = 1; this.upside = 0; this.assist = false; this.pace = 1; this.colliders = null;
     this.wheels = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => ({ sx, sz, comp: 0, y: 0, spin: 0, om: 0, fz: 0, slip: 0, contact: false, d: 0, gx: 0, gy: 0, gz: 0 }));
     this.R = new Float64Array(9); this.rot();
   }
@@ -45,8 +45,9 @@ export class Vehicle {
     const kmh = Math.abs(vf) * 3.6; if (this.shift > 0) this.shift -= dt; else if (vf > 0) { if (this.gear < 6 && kmh > GEARS[this.gear - 1] * .955) { this.gear++; this.shift = .20; } else if (this.gear > 1 && kmh < GEARS[this.gear - 2] * .70) { this.gear--; this.shift = .10; } } else this.gear = 1;
     const rt = 950 + 6100 * clamp(kmh / GEARS[this.gear - 1], 0, 1.05); let spin = 0;
     let rev = this.brake > .1 && vf < 1.0 && this.throttle < .1, drive = 0;
-    if (rev) drive = vf > -9 ? -3600 * K * this.brake : 0; else if (this.shift <= 0) drive = this.throttle * Math.min(C.fmax * (1 - .10 * this.gear + .10), C.power / Math.max(vf, 6)) * this.power * (C.vmax ? clamp((C.vmax - kmh) / 4, 0, 1) : 1);
+    if (rev) drive = vf > -9 ? -3600 * K * this.brake : 0; else if (this.shift <= 0) drive = this.throttle * Math.min(C.fmax * 1.12 * (1 - .07 * this.gear + .07), C.power * 1.38 / Math.max(vf, 6)) * this.power * (C.vmax ? clamp((C.vmax - kmh) / 4, 0, 1) : 1) * (this.cut || 1);
     if (this.throttle < .05 && !rev) drive -= clamp(vf, -1, 1) * 420 * K;
+    if (!rev && this.player && this.throttle > .3 && f[1] > 0) drive += m * G * Math.min(.45, f[1]) * .8;   // tikka tepalikda tezlik o'lib qolmasin
     const brk = rev ? 0 : this.brake * 9800 * K; let nC = 0, off = 0, slipSum = 0; const F = [0, -m * G, 0];
     let tx = 0, ty = 0, tz = 0; this.maxd = 0;
     for (let i = 0; i < 4; i++) {
@@ -77,6 +78,10 @@ export class Vehicle {
     const dr = C.drag * sp * (1 + (T.T.sand || 0) * C.sink * Math.min(1, nC / 2)); F[0] -= dr * v[0]; F[1] -= dr * v[1] + sp * sp * .35 * K; F[2] -= dr * v[2];
     if (nC === 0) { this.air += dt; tx -= w[0] * 900 * C.Ix / 1250; tz -= w[2] * 900 * C.Iz / 460; const lx = u[2] * 0 - 0; tx += -(-u[2]) * -900 * 0; } else { if (this.air > .22) this.landing = Math.min(1, this.air * .8); this.air = 0; }
     this.nC = nC;
+    // havoda burun uchish yo'nalishiga qaraydi: qiyshiq qo'nmaydi
+    if (!nC && this.player && vf > 6) { const yr = w[0] * u[0] + w[1] * u[1] + w[2] * u[2], t2 = C.Iy * clamp(-beta * 3 - yr, -3, 3) * 7; tx += u[0] * t2; ty += u[1] * t2; tz += u[2] * t2;
+      // sakraganda ham yo'l egriligi bo'ylab uchadi: do'nglikdan keyin chetga tushib qolmaydi
+      if (this.assist && T.k && this.hand < .5 && this.surf.d < T.half + 12) { const ln = this.help(dt, vf, sp, 0, this.grip, 0, false, 0), k = T.k[Math.max(0, Math.min(T.n - 1, this.surf.i))], a = clamp(vf * k * .85 - ln * .6, -1.3, 1.3) * dt, c = Math.cos(a), n = Math.sin(a), x = v[0], z = v[2]; v[0] = x * c - z * n; v[2] = x * n + z * c; } }
     // yo'nalish bo'yicha barqarorlik
     if (nC && this.player) this.arcade(dt, beta, vf, vr, sp, f, r, nC / 4, 1 - off, t => { tx += u[0] * t; ty += u[1] * t; tz += u[2] * t; });
     else if (nC) { const yr = w[0] * u[0] + w[1] * u[1] + w[2] * u[2], hb = this.hand > .5, lim = (hb ? 2.9 : 13.8 / Math.max(vf, 5)), want = -clamp(Math.max(vf, 0) * Math.tan(this.steer) / C.wb, -lim, lim), over = clamp((Math.abs(beta) - (hb ? 1.0 : .48)) * 2.2, 0, 1) * Math.sign(beta), k = (hb ? 1.8 : 9) * clamp(sp / 5, 0, 1) * nC / 4, ty2 = C.Iy * ((want - yr) * k - over * 7 * (hb ? .5 : 1)); tx += u[0] * ty2; ty += u[1] * ty2; tz += u[2] * ty2; }
@@ -89,24 +94,26 @@ export class Vehicle {
   }
   // O'yinchi mashinasi uchun arkada qatlami: rulga darrov bo'ysunish + boshqariladigan drift
   arcade(dt, beta, vf, vr, sp, f, r, gnd, road, yawTorque) {
-    const S = this.inSteer, aS = Math.abs(S), { v, w, R } = this, hb = this.hand > .5, g = this.grip; if (vf < 1) { this.drift = 0; const yr = w[0] * R[1] + w[1] * R[4] + w[2] * R[7]; yawTorque(this.C.Iy * (-vf * Math.tan(this.steer) / this.C.wb - yr) * 6 * gnd); return; }
+    let S = this.inSteer; const aS = Math.abs(S), { v, w, R } = this, hb = this.hand > .5, g = this.grip; if (vf < 1) { this.drift = 0; const yr = w[0] * R[1] + w[1] * R[4] + w[2] * R[7]; yawTorque(this.C.Iy * (-vf * Math.tan(this.steer) / this.C.wb - yr) * 6 * gnd); return; }
     // drift holati: qo'l tormozi yoki katta burchak + gaz bilan yoqiladi, rul qo'yib yuborilsa so'nadi
-    let D = this.drift || 0; if (hb && vf > 6 && aS > .2) D += 7 * dt; else if (Math.abs(beta) > .30 && this.throttle > .4 && aS > .35 && beta * S < 0) D += 1.6 * dt; else D -= (aS < .2 ? 3.2 : .9) * dt; D = this.drift = clamp(D, 0, 1);
-    // tezlikka mos burilish: sekinda chaqqon, tezda ham yo'lda ushlaydigan yon kuch (18 -> 32 m/s2)
-    const latA = 18.5 + clamp(vf - 18, 0, 50) * .27; let lane = 0; const T = this.track;
-    if (this.assist && T.v) lane = this.help(dt, vf, sp, latA, g, D, hb, gnd);
-    const ag = this.C.agil || 1, yMax = Math.min(vf * .32, 2.5, 46 / (vf + 7)) * (1 + .22 * D) * ag, bMax = .50 + .42 * D, yr = w[0] * R[1] + w[1] * R[4] + w[2] * R[7], over = clamp((Math.abs(beta) - bMax) * 3, 0, 1.4) * Math.sign(beta), rec = -beta * (3.4 - 2.9 * Math.min(1, aS * 1.6)); // rul qo'yilsa mashina o'zi to'g'rilanadi
-    yawTorque(this.C.Iy * clamp(-S * yMax + lane + rec - over * 2.4 - yr, -5, 5) * 13 * gnd);
+    let D = this.drift || 0; if (hb && vf > 6 && aS > .2) D += 7 * dt; else if (Math.abs(beta) > (this.assist ? .46 : .30) && this.throttle > .4 && aS > .35 && beta * S < 0) D += 1.6 * dt; else D -= (aS < .2 ? 3.2 : .9) * dt; D = this.drift = clamp(D, 0, 1);
+    // tezlikka mos burilish: tezlik oshgani sari yon kuch ham oshadi, o'rta burilish 160-170 da, shpilka ~100 da o'tiladi
+    const latA = 26 + clamp(vf - 12, 0, 24) * 1.6; let lane = 0, gain = 1; this.cut = 1; const T = this.track;
+    if (this.assist && T.v) { lane = this.help(dt, vf, sp, latA, g, D, hb, gnd);
+      // rul ortiqcha ushlab turilsa ham mashina yo'lga ko'ndalang bo'lib qolmaydi (qo'l tormozi bosilsa cheklov yo'q)
+      if (!hb && this.surf.d < T.half + 12 && vf > 10) { const h = T.h[Math.max(0, Math.min(T.n - 1, Math.floor((this.surf.s + vf * .22) / 2)))], e = Math.atan2(f[0] * Math.cos(h) + f[2] * Math.sin(h), f[0] * Math.sin(h) - f[2] * Math.cos(h)), q = clamp((vf - 10) / 10, 0, 1); if (Math.abs(e) < 1.4) { if (e * S > 0) S *= 1 - q * clamp((Math.abs(e) - .16) / .26, 0, 1); else if (S) { gain = 1 + q * clamp(Math.abs(e) - .2, 0, .8) * 1.1; const x = vf - Math.max(14, this.limV * (1 - .45 * clamp(Math.abs(e) - .35, 0, 1))); if (x > 0) { const a = Math.min(14, x * 3) * dt / sp; for (let i = 0; i < 3; i++) v[i] -= v[i] * a; } } lane -= q * Math.sign(e) * clamp((Math.abs(e) - .34) * 3.2, 0, 1.6); } } }
+    const ag = this.C.agil || 1, yMax = Math.min(vf * .32, 2.5, 46 / (vf + 7)) * (1 + .22 * D) * ag, kc = T.k && this.surf.d < T.half + 12 ? T.k[Math.min(T.n - 1, Math.floor((this.surf.s + vf * .14) / 2))] : 0, yT = S * kc > 0 ? Math.max(yMax, Math.min(3.1, vf * Math.abs(kc) * 1.25)) * gain : yMax, bMax = (this.assist ? .40 : .50) + .42 * D, yr = w[0] * R[1] + w[1] * R[4] + w[2] * R[7], over = clamp((Math.abs(beta) - bMax) * 3, 0, 1.4) * Math.sign(beta), rec = -beta * (3.4 - 2.9 * Math.min(1, aS * 1.6)); // rul qo'yilsa mashina o'zi to'g'rilanadi
+    yawTorque(this.C.Iy * clamp(-S * yT * (S * lane > 0 ? 1 - Math.min(.9, Math.abs(lane) * 1.5) : 1) + lane + rec - over * 2.4 - yr, -5, 5) * 13 * gnd);
     // harakat yo'nalishini mashina qaragan tomonga burish: tezlik yo'qolmaydi, burilish radiusi kichrayadi
-    const rate = Math.min(Math.abs(beta) * (2.9 - .9 * D), latA * g * ag / Math.max(vf, 5)) * (.35 + .65 * road) * gnd, d = Math.sign(beta) * Math.min(Math.abs(beta), rate * dt), c = Math.cos(d), n = Math.sin(d), pf = vf * c + vr * n, pr = vr * c - vf * n; for (let i = 0; i < 3; i++) v[i] += f[i] * (pf - vf) + r[i] * (pr - vr);
+    const rate = Math.min(Math.abs(beta) * (2.9 + 4.6 * clamp((vf - 14) / 18, 0, 1) - .9 * D), latA * g * ag / Math.max(vf, 5)) * (this.assist ? .62 + .38 * road : .35 + .65 * road) * (this.assist ? Math.max(.65, gnd) : gnd), d = Math.sign(beta) * Math.min(Math.abs(beta), rate * dt), c = Math.cos(d), n = Math.sin(d), pf = vf * c + vr * n, pr = vr * c - vf * n; for (let i = 0; i < 3; i++) v[i] += f[i] * (pf - vf) + r[i] * (pr - vr);
     if (Math.abs(beta) > .18 && this.throttle > .3 && sp > 5) { const a = 3.4 * this.throttle * Math.min(1, (Math.abs(beta) - .18) * 4) * road * dt / sp; for (let i = 0; i < 3; i++) v[i] += v[i] * a; }
   }
   // burilish yordami: 1) oldindagi burilishga sig'adigan tezlikkacha o'zi sekinlashadi, 2) yo'l chetiga olib ketayotganda yumshoq qaytaradi
   help(dt, vf, sp, latA, g, D, hb, gnd) {
-    const T = this.track, S = this.surf, v = this.v; if (S.d > T.half + 7 || vf < 8) return 0; const DEC = 13; let lim = 1e9; const far = Math.min(190, vf * vf / (2 * DEC) + vf * .35);
-    for (let d = 0; d < far; d += 5) { const k = Math.abs(T.k[Math.min(T.n - 1, Math.floor((S.s + d) / 2))]); if (k < .003) continue; const l = Math.sqrt(latA * .80 * g / k + 2 * DEC * Math.max(0, d - vf * .12)); if (l < lim) lim = l; }
-    if (vf > lim && gnd > .2) { const a = Math.min(15, (vf - lim) * 3.2) * dt / sp; for (let i = 0; i < 3; i++) v[i] -= v[i] * a; }
-    if (hb || D > .5) return 0; const q = Math.min(T.n - 1, Math.floor((S.s + vf * .25) / 2)), h = T.h[q], vl = v[0] * Math.cos(h) + v[2] * Math.sin(h), lp = S.lat + vl * .55, e = T.half * .62, o = lp > e ? lp - e : lp < -e ? lp + e : 0; return clamp(o * .16, -.55, .55) * clamp((vf - 8) / 10, 0, 1);
+    const T = this.track, S = this.surf, v = this.v; if (S.d > T.half + 14 || vf < 8) return 0; const DEC = 15, A = (T.half < 4.2 || T.T.rough ? 48 : 64) * .76 * g * Math.min(1, this.C.agil || 1); let lim = 1e9; const far = Math.min(170, vf * vf / (2 * DEC) + vf * .2), N = T.n - 1, K = x => T.k[Math.max(0, Math.min(N, Math.floor(x / 2)))];
+    for (let d = 0; d < far; d += 5) { const x = S.s + d, k = Math.abs(K(x - 8) + 2 * K(x - 4) + 2 * K(x) + 2 * K(x + 4) + K(x + 8)) / 8; if (k < .003) continue; const l = Math.sqrt(A * (1 / k + T.half * .5) + 2 * DEC * Math.max(0, d - vf * .08)); if (l < lim) lim = l; } lim *= this.pace; this.limV = lim;
+    if (vf > lim) this.cut = clamp(1 - (vf - lim) * .6, .05, 1); if (vf > lim && gnd > .2) { const a = Math.min(19, (vf - lim) * 3.6) * dt / sp; for (let i = 0; i < 3; i++) v[i] -= v[i] * a; }
+    if (hb || D > .8) return 0;  const q = Math.min(T.n - 1, Math.floor((S.s + vf * .25) / 2)), h = T.h[q], vl = v[0] * Math.cos(h) + v[2] * Math.sin(h), lp = S.lat + vl * .60, e = T.half * .50, o = lp > e ? lp - e : lp < -e ? lp + e : 0; return clamp(o * .34, -1.3, 1.3) * clamp((vf - 8) / 10, 0, 1);
   }
   hitCircle(cx, cz, rad, rest = .22, vx0 = 0, vz0 = 0, mshare = 1) { // XZ tekislikda quti-aylana
     const { p, R, v, w } = this, dx = cx - p[0], dz = cz - p[2]; const C = this.C; if (dx * dx + dz * dz > (C.bz + .3 + rad) ** 2) return 0; let rx = R[0], rz = R[6], l = 1 / Math.hypot(rx, rz); rx *= l; rz *= l; let bx = -rz, bz = rx; // orqa yo'nalish ~ +Z lokal

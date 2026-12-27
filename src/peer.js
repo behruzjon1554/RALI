@@ -32,7 +32,7 @@ export class PeerRoom extends Room {
   run() {
     this.peer.on('connection', c => { const s = c.metadata?.slot, u = c.metadata?.uid; let n = 0; const go = () => { if (this.players[s]?.uid === u) this.bind(s, c, c.label); else if (n++ < 40 && !this.gone) setTimeout(go, 150); else c.close(); }; go(); }); this.iv = setInterval(() => this.beat(), 1000); this.bye = () => { this.all({ k: 'bye' }); this.peer.destroy(); this.door?.destroy(); }; addEventListener('pagehide', this.bye);
   }
-  bind(s, c, label) { const k = this.con[s] = this.con[s] || {}; k[label] = c; this.last[s] = performance.now(); c.on('data', m => { if (this.con[s]?.[label] === c) { this.last[s] = performance.now(); this.recv(s, m); } }); c.on('close', () => { if (label === 'c' && this.con[s]?.c === c) this.lost(s); }); c.on('error', () => { }); if (label === 'c') { const hi = () => c.send({ k: 'bd', b: share() }); c.open ? hi() : c.on('open', hi); } }
+  bind(s, c, label) { const k = this.con[s] = this.con[s] || {}; k[label] = c; this.last[s] = performance.now(); c.on('data', m => { if (this.con[s]?.[label] === c) { this.last[s] = performance.now(); this.recv(s, m); } }); c.on('close', () => { if (label === 'c' && this.con[s]?.c === c) this.lost(s); }); c.on('error', () => { }); if (label === 'c') { const hi = () => c.send({ k: 'bd2', b: share() }); c.open ? hi() : c.on('open', hi); } }
   raw(s, m, fast) { const k = this.con[s], ch = fast && k?.p?.open ? k.p : k?.c?.open ? k.c : null; if (ch) { if (!fast || (ch.dataChannel?.bufferedAmount || 0) < 6000) ch.send(m); return; } const h = this.hostSlot; if (h !== s && h !== this.slot && this.con[h]?.c?.open) this.con[h].c.send({ k: 'fwd', to: s, m }); } // to'g'ri yo'l yopiq bo'lsa boshlovchi orqali
   all(m, fast, skip) { for (const k of Object.keys(this.players)) if (+k !== this.slot && +k !== skip) this.raw(+k, m, fast); }
   recv(s, m) {
@@ -42,12 +42,12 @@ export class PeerRoom extends Room {
       case 'ping': this.raw(s, { k: 'pong', t: m.t, n: this.now }); break;
       case 'pong': if (host) { const r = Date.now() - m.t; if (r >= 0 && r <= this.rtt * 1.25) { this.rtt = Math.min(this.rtt, r); this.off += (m.n + r / 2 - Date.now() - this.off) * (this.sy ? .4 : 1); this.sy = true; } } break;
       case 'p': if (typeof m.d === 'string' && m.d.length < 220 && (m.s === s || (host && !P[m.s]))) this.push(+m.s, m.d); break;
-      case 'me': if (P[s]) { this.players = { ...P, [s]: { ...P[s], ready: Number(m.o.ready ?? P[s].ready), mic: !!(m.o.mic ?? P[s].mic), title: okTitle(m.o.title ?? P[s].title) } }; this.emit('players'); } break;
+      case 'me': if (P[s]) { this.players = { ...P, [s]: { ...P[s], ready: Number(m.o.ready ?? P[s].ready), mic: !!(m.o.mic ?? P[s].mic), title: okTitle(m.o.title ?? P[s].title), veh: KINDS.includes(m.o.veh) ? m.o.veh : P[s].veh, color: Math.max(0, Math.min(10, (m.o.color ?? P[s].color) | 0)) } }; this.emit('players'); } break;
       case 'meta': if (host && TRACKS.includes(m.m?.track)) { const p = this.meta; this.meta = m.m; this.emit('meta', this.meta, p); } break;
       case 'join': if (host) { this.players = { ...P, [m.s]: { ...m.p, name: cleanName(m.p.name), title: okTitle(m.p.title) } }; this.emit('players'); } break;
       case 'left': if (host && +m.s !== this.slot) this.drop(+m.s); break;
       case 'fin': if ((m.s === s || (host && !P[m.s])) && isFinite(m.t)) { this.fin = { ...this.fin, [m.s]: m.t }; this.emit('fin'); } break;
-      case 'bd': merge(m.b); this.emit('board'); break;
+      case 'bd2': merge(m.b); this.emit('board'); break;
       case 'clr': if (host) { this.fin = {}; this.snap = {}; } break;
       case 'sig': if (this.sigH[s]) this.sigH[s](m.m); else (this.sigQ[s] = this.sigQ[s] || []).push(m.m); break;
       case 'bye': this.lost(s, true); break;
@@ -63,7 +63,7 @@ export class PeerRoom extends Room {
   send(slot, v) { this.all({ k: 'p', s: slot, d: this.encode(v) }, true); }
   finish(slot, t) { this.fin = { ...this.fin, [slot]: t }; this.all({ k: 'fin', s: slot, t }); this.emit('fin'); }
   async clearRace() { this.fin = {}; this.snap = {}; this.all({ k: 'clr' }); }
-  sync() { this.all({ k: 'bd', b: share() }); }
+  sync() { this.all({ k: 'bd2', b: share() }); }
   signal(to, msg) { this.raw(to, { k: 'sig', m: msg }); }
   onSignal(from, f) { this.sigH[from] = f; for (const m of (this.sigQ[from] || []).splice(0)) f(m); return () => { if (this.sigH[from] === f) delete this.sigH[from]; }; }
   async leave() { this.gone = true; clearInterval(this.iv); removeEventListener('pagehide', this.bye); this.all({ k: 'bye' }); await new Promise(r => setTimeout(r, 250)); this.peer.destroy(); this.door?.destroy(); }

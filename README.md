@@ -68,6 +68,8 @@ Ko'rinishni burish: ekranni surish. Gamepad ham ishlaydi.
 - **Qorli yo'l** (3,6 km): bosilgan qor, qor uyumlari, qor bosgan archazor, tashlandiq beton bino, qor yog'ishi; mashinaga poyga davomida qor yopishadi.
 - **G'ildirak izlari** hamma trassada, qor va qumda chuqurroq.
 - **Boshqaruv 230-250 km/soat uchun**: yon kuch tezlik bilan oshadi, burilishdan oldin mashina o'zi sig'adigan tezlikkacha sekinlashadi, yo'l chetidan yumshoq qaytaradi. Sozlama → "Burilish yordami" bilan o'chiriladi.
+- **Garaj**: mashinani sotib olishdan oldin bosib ko'rish mumkin; lobbida ham mashina almashtiriladi.
+- **Rekordlar mavsumi**: `src/settings.js` dagi `SEASON` sonini oshirsang, hamma qurilmada rekordlar 0 dan boshlanadi. Firebase ishlatilsa, `database.rules.json` ni qayta joyla (`scores2`).
 - Telefonda grafika avtomatik **O'rta**, kuchsiz telefonlarda **Past**.
 
 ### Garaj: 13 ta transport, jonli amortizatorlar, yo'lsiz hudud
