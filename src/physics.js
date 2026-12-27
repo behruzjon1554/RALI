@@ -10,11 +10,11 @@ export const TRUCK = { id: 'truck', mass: 2300, Ix: 4200, Iy: 6400, Iz: 1500, po
 // trophy truck (Baja pikap): yengilroq va chaqqon, juda uzun osma, qumda yaxshi; eng tez cho'l mashinasi
 export const TROPHY = { id: 'trophy', mass: 1750, Ix: 2100, Iy: 2900, Iz: 800, power: 182000, fmax: 9400, drag: .80, roll: 300, agil: .96, mu: .96, sandGrip: 1.06, hx: .95, hz: 1.5, R: .52, top: .91, rest: .50, kS: 38000, cS: 4300, maxSteer: .60,
   gears: [46, 78, 112, 148, 182, 212], wb: 3.0, wy: [.22, .80], bump: .32, ly: .36, sink: .38, body: { x: .95, z: [-2.5, 0, 2.5], top: 1.95, bot: .45 }, bx: 1.05, bz: 2.75, cz: [-1.9, -.65, .65, 1.9], cr: .98, droop: .14 };
-TRUCK.sandGrip = 1.08; TRUCK.droop = .10; export const SPECS = { car: CAR, trophy: TROPHY, truck: TRUCK };
+TRUCK.sandGrip = 1.08; TRUCK.droop = .10; TRUCK.sandPow = 1.22; TROPHY.sandPow = 1.10; export const SPECS = { car: CAR, trophy: TROPHY, truck: TRUCK };
 // garajdagi qo'shimcha transportlar: o'lcham va asosiy ko'rsatkichlardan to'liq fizika
 for (const [id, d] of Object.entries(FLEET_DATA)) { const p = d.phys, m = p.mass, K = m / 1020, L = d.L, w = d.hw / .81, tv = Math.pow(p.trav, .6);
   SPECS[id] = { id, mass: m, Ix: 1250 * K * w * w, Iy: 1180 * K * (L / 3.65) ** 2, Iz: 460 * K * w * w, power: p.power, fmax: p.fmax, drag: p.drag, roll: 175 * K, agil: p.agil, mu: p.mu, sandGrip: p.sandGrip || 1, hx: d.hx, hz: d.hz, R: d.R, rest: p.rest, kS: p.kS, cS: p.cS, top: d.R + p.rest - m * G / 4 / p.kS, maxSteer: p.steer,
-    gears: GEARS.map(g => Math.round(g * p.top / 214)), wb: 2 * d.hz, wy: [d.R - .2 * tv, d.R + .2 * tv], bump: .20 * Math.sqrt(p.trav), ly: .319 + (d.R - .3) * .4, sink: p.sink, droop: .02 + .055 * (p.trav - .8), body: { x: d.hw - .08, z: [-(L / 2 - .35), 0, L / 2 - .35], top: d.zt, bot: d.zb + .05 }, bx: d.hw + d.flare * .5, bz: L / 2, cz: [-L * .3, 0, L * .3], cr: d.hw + .05 }; }
+    gears: GEARS.map(g => Math.round(g * p.top / 214)), wb: 2 * d.hz, wy: [d.R - .2 * tv, d.R + .2 * tv], bump: .20 * Math.sqrt(p.trav), ly: .319 + (d.R - .3) * .4, sandPow: p.sink < .6 ? 1.06 : 1, sink: p.sink, droop: .02 + .055 * (p.trav - .8), body: { x: d.hw - .08, z: [-(L / 2 - .35), 0, L / 2 - .35], top: d.zt, bot: d.zb + .05 }, bx: d.hw + d.flare * .5, bz: L / 2, cz: [-L * .3, 0, L * .3], cr: d.hw + .05 }; }
 export const KINDS = Object.keys(SPECS);
 const slipCurve = a => { a = Math.abs(a); return a < .17 ? Math.sin(a / .17 * Math.PI / 2) : Math.max(.80, 1 - (a - .17) * .42); };
 const o = {};

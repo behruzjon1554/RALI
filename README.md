@@ -55,7 +55,8 @@ Ko'rinishni burish: ekranni surish. Gamepad ham ishlaydi.
 
 ### Cho'l trassasi va ralli yuk mashinasi
 
-- **Cho'l yo'li** (4,6 km): keng yo'l, shamol yasagan qum tepalar, uzun to'g'rilar, katta sakrashlar, kuchli to'q sariq chang. Qum mashinani sekinlashtiradi (yuqori tezlik ~167 km/soat).
+- **Cho'l yo'li** (6,7 km; uzun to'g'rilar, yumshoq to'lqinli yo'l, cho'lda dvigatel kuchi +35%, katta mashinalarga qumda qo'shimcha kuch: 180-200 km/soat)
+- Eski ta'rif: cho'l yo'li (4,6 km): keng yo'l, shamol yasagan qum tepalar, uzun to'g'rilar, katta sakrashlar, kuchli to'q sariq chang. Qum mashinani sekinlashtiradi (yuqori tezlik ~167 km/soat).
 - **Ralli yuk mashinasi** (Garaj → Transport): og'ir, uzun osmali, katta g'ildirakli. Qumda kam botadi, shuning uchun cho'lda ancha tez (~180 km/soat), lekin burilishda mashinadan og'irroq. Kabina ichida o'sha haydovchi, shturman va planshet, baland o'rindiq. Onlaynda do'stlar ham ko'radi.
 - **Trophy truck** (Baja uslubidagi cho'l pikapi): yengil, chaqqon, juda uzun osmali, kuzovida yotiq zaxira g'ildirak. Cho'lda eng tez (~190 km/soat), oddiy yo'llarda ham kuchli. Model `tools/blender/trophy.py`, bo'yoq `tools/blender/trophy_livery.py`.
 - Yuk mashinasi va cho'l fayllari faqat kerak bo'lganda yuklanadi, boshqa trassalar sekinlashmaydi.
