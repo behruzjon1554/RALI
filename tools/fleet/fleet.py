@@ -88,7 +88,7 @@ for sx in (-1,1):
         wx=hw*taper(hw,sz*hz,R+.2)
         if C['flare']>.02: pp.append(arc('flare',sx*(wx+C['flare']/2-.03),sz*hz,R+.08,C['flare']+.06,math.radians(-8),math.radians(188),R,paint,.05))
         ext.append(arc('liner',sx*(wx-.16),sz*hz,R+.075,.34,math.radians(-5),math.radians(185),R,black,.02))
-BODY=join('body',pp); uv_paint(BODY)
+BODY=join('body',pp); uv_paint(BODY); autosmooth(BODY,42)
 # ---------- bamperlar, panjara, chiroqlar ----------
 fz=[z for y,z in prof if y>=fy-.15]; rz=[z for y,z in prof if y<=ry+.15]; fzt,rzt=max(fz),max(rz); hzf=zb+(fzt-zb)*.62; hzr=zb+(rzt-zb)*.66
 ext.append(box('fbump',(2*hw*.96,.14,.20),(0,fy+.02,zb+.14),black,.04,2)); ext.append(box('rbump',(2*hw*.96,.14,.20),(0,ry-.02,zb+.14),black,.04,2))

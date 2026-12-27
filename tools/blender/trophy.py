@@ -67,7 +67,7 @@ for sx in (-1,1):
     pp.append(fender(sx*.98,1.5,.60,.44,math.radians(-5),math.radians(185),.50,paint,.06)); pp.append(fender(sx*.98,-1.5,.60,.44,math.radians(-5),math.radians(185),.50,paint,.06))
     pp.append(box('bedw',(.06,1.40,.50),(sx*.95,-1.75,1.05),paint,.02,2)); pp.append(box('sill',(.06,1.70,.22),(sx*.93,.15,.82),paint,.02,2))
     pp.append(box('fside',(.06,.75,.40),(sx*.93,2.25,.95),paint,.02,2))
-BODY=join('body',pp); uv_paint(BODY)
+BODY=join('body',pp); uv_paint(BODY); autosmooth(BODY,42)
 ext=[]
 ext.append(box('bedf',(1.84,1.9,.04),(0,-1.70,.82),frame,.01,1)); ext.append(box('frame',(1.0,5.4,.14),(0,0,.62),frame,.02,1))
 ext.append(box('grille',(1.62,.10,.38),(0,2.80,.94),black,.03,2)); ext.append(box('bump',(1.9,.16,.12),(0,2.86,.70),black,.03,2)); ext.append(box('skid',(1.3,1.0,.04),(0,2.25,.52),metal,.02,1,rot=(math.radians(-12),0,0)))
