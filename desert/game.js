@@ -10,7 +10,7 @@ import { buildStage, settle, sand, dug, tune } from './stage.js';
 import { DesertWorld } from './world.js';
 import { x, inM, num, cyr } from './text.js';
 const $ = id => document.getElementById(id), DT = 1 / 120, cl = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), DEG = 180 / Math.PI;
-export const HIT = 60, SEE = 300, PEN = { miss: 30, reset: 10 }, DIG = 4;
+export const HIT = 95, SEE = 300, PEN = { miss: 30, reset: 10 }, DIG = 4;
 const cache = {};
 // cho'lga yaraydigan mashinalar: o'yinchi shulardan birini tanlagan bo'lsa o'zinikida, aks holda Prototipda yuradi
 const DUNE = ['raid', 'trophy', 'truck', 'buggy', 'ssv', 'jeep'], veh = () => DUNE.includes(settings.vehicle) ? settings.vehicle : 'raid';
