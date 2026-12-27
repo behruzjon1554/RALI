@@ -4,7 +4,8 @@ import { sticker } from './progress.js';
 import { U, LITE, paintMaterial, matteMaterial, simpleCarMat, windshieldMaterial, mirrorMaterial } from './materials.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180;
 const A = V(0, Math.cos(66 * RAD), Math.sin(66 * RAD)), YW = V(0, Math.sin(66 * RAD), -Math.cos(66 * RAD)), XW = V(1, 0, 0), WC = V(-.36, .90, -.405), RIM = .178;
-export const COLORS = [0xc20710, 0x0b4fc4, 0xf0a800, 0x0d8a45, 0x0a8f96, 0x6a1fb0, 0xf05a00];
+// 0-6 oddiy, 7+ garajdagi maxsus ranglar (oq marvarid, qora, kumush, pushti)
+export const COLORS = [0xc20710, 0x0b4fc4, 0xf0a800, 0x0d8a45, 0x0a8f96, 0x6a1fb0, 0xf05a00, 0xe8e6df, 0x121416, 0x9aa3ab, 0xe0318c];
 const t1 = V(), t2 = V(), t3 = V(), t4 = V(), m4 = new THREE.Matrix4(), q1 = new THREE.Quaternion();
 export class CarView {
   constructor(assets, color, q, detailed) {

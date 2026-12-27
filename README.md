@@ -53,6 +53,14 @@ Ko'rinishni burish: ekranni surish. Gamepad ham ishlaydi.
 - "Eng tez o'yinchi" tituli faqat istalgan trassa reytingida birinchi turgan odamda ishlaydi (kamida 2 kishi bo'lsa).
 - Reyting Firebase'siz telefonda saqlanadi va onlayn xonada do'stlar bilan almashiladi. Firebase ulansa, butun dunyo bo'yicha bo'ladi.
 
+### Kunlik bonus, kunlik missiyalar, garaj
+
+- **Kunlik bonus:** har kuni birinchi kirishda 7 kunlik zanjirdan sovg'a: 50, 75, 100 (x2 tanga kuni), 150, 200 (yangi rang), 300, 500 (x2 va "Sodiq haydovchi" vinili). Bir kun o'tkazib yuborilsa, zanjir 1-kundan boshlanadi.
+- **Kunlik missiyalar:** har kuni sana bo'yicha 3 ta yangi vazifa chiqadi (drift, sakrash, tezlik, marra, g'alaba, toza haydash, aniq trassa). Har biri tanga beradi, uchalasi bajarilsa yana +150. 15 ta kunlik missiya "Har kunlik qahramon" titulini ochadi.
+- **Tanga** marra (20), g'alaba (+30), rekord (+25) va toza haydash (+15) uchun ham beriladi. x2 kuni ikki baravar.
+- **Garaj:** 11 ta rang (oq marvarid, qora, kumush, pushti maxsus) va do'kondagi vinil titullar (Olov, Yo'lbars, Yo'l shohi). Tanlangan rang onlayn poygada do'stlarga ham ko'rinadi.
+- Hammasi telefonda (localStorage) saqlanadi; sana telefon soatidan olinadi.
+
 ## 4.1. Grafika rejimlari
 
 | | Past | O'rta | Kuchli |
