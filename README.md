@@ -67,9 +67,9 @@ Har o'zgarishda `version.json` dagi `v` va `index.html` dagi `V` ni bir xil yang
 
 ### Cho'l marafoni (`desert/`)
 
-Alohida rejim, faqat menyudan kirilganda yuklanadi. `stage.js`: relyef, marshrut, yo'l kitobi va qum fizikasi; `world.js`: ko'rinish; `game.js`: qoidalar va HUD; `text.js`: uch tildagi matnlar.
+Alohida rejim, faqat menyudan kirilganda yuklanadi. `stage.js`: relyef, marshrut va qum fizikasi; `worker.js`: yer bo'laklari alohida oqimda; `world.js`: ko'rinish; `game.js`: qoidalar va HUD; `text.js`: uch tildagi matnlar.
 
-- **Tayyor (1-qadam):** baland qumtepalar bosqichi (14,4 km), Prototip mashina, yo'l kitobi, kompas, odometr, 300 m dan ko'rinadigan nuqtalar, o'tkazib yuborish jarimasi (+30 s), qumga botish va qazib chiqish (tugma yoki E), mashinani tiklash (+10 s).
+- **Tayyor (1-qadam):** baland qumtepalar bosqichi (14,4 km), o'yinchining o'z mashinasi, xarita va start-marra chizig'i, sariq ustunli nuqtalar, o'tkazib yuborish jarimasi (+30 s), qumga botish va qazib chiqish (tugma yoki E), mashinani tiklash (+10 s).
 - **Keyin:** kanyon va tekislik, Bagi va Yuk mashinasi, kun vaqti; shikast, ag'darilish, vertolyot; marafon, lager, raqiblar, podium; onlayn, takrorlash va dron kamerasi.
 
 ### Realistik mashinalar, qorli trassa, tez yurishda boshqaruv

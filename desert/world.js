@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { World } from '../src/world.js';
 import { U, LITE } from '../src/materials.js';
 import { makeColliders } from '../src/physics.js';
-import { TILE, RES } from './stage.js';
+import { TILE, RES, tileData } from './stage.js';
 import { mulberry, vnoise } from '../src/track.js';
 const N = RES + 1, ROOT = 5, KEY = (l, a, b) => l + ':' + a + ':' + b;
 
@@ -44,27 +44,33 @@ export class DesertWorld extends World {
   constructor(r, a, q) { super(r, a, q); this.tiles = new Map(); this.queue = []; this.act = new Set(); }
   async build(T, labels, progress = () => { }) {
     this.track = T; const sc = this.scene, q = this.q; this.sky(T); if (sc.fog) { sc.fog.density = q.mini ? .00052 : .00040; sc.fog.color.setRGB(.74, .66, .56); this.scene.environmentIntensity = .85; } this.dome.onBeforeRender = () => { };
-    U.bakeOnly.value = 0; this.mat = sandMaterial(this.a.tex, q); this.LF = q.mini ? .72 : q.lite ? 1.2 : 2.1; this.far = q.mini ? 2800 : 3600; this.vmats = []; this.index(); progress(.2);
-    this.props(T, labels); this.boulders(T); const s = T.at(T.start); this.focus = new THREE.Vector3(s.x, s.y + 3, s.z); for (let i = 0; i < 40; i++) { this.select(this.focus, 24); progress(.2 + i / 40 * .8); await new Promise(r => setTimeout(r, 0)); if (!this.queue.length) break; }
+    U.bakeOnly.value = 0; this.mat = sandMaterial(this.a.tex, q); this.LF = q.mini ? .72 : q.lite ? 1.2 : 2.1; this.far = q.mini ? 2800 : 3600; this.vmats = []; this.index(); this.workers(T.id); progress(.2);
+    this.props(T, labels); this.boulders(T); const s = T.at(T.start); this.focus = new THREE.Vector3(s.x, s.y + 3, s.z); for (let i = 0; i < 900; i++) { this.select(this.focus, 6); progress(.2 + .8 * Math.min(1, this.tiles.size / (q.mini ? 100 : q.lite ? 260 : 420))); await new Promise(r => setTimeout(r, 8)); if (!this.queue.length && !this.pend.size) break; }
   }
   // umumiy indeks: 32x32 katak + yon etak (LOD tirqishlarini yopadi)
   index() { const I = []; for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) { const k = j * N + i; I.push(k, k + N, k + 1, k + 1, k + N, k + N + 1); } let b = N * N; const edge = f => { for (let i = 0; i < RES; i++) { const p = f(i), q = f(i + 1); I.push(p, q, b + i, q, b + i + 1, b + i, p, b + i, q, q, b + i, b + i + 1); } b += N; }; this.edges = [i => i, i => RES * N + i, i => i * N, i => i * N + RES]; this.edges.forEach(edge); this.idx = new THREE.BufferAttribute(new Uint16Array(I), 1); }
-  tile(l, a, b) {
-    const S = TILE << l, st = S / RES, x0 = a * S, z0 = b * S, g = l ? this.track.grid(x0, z0, st) : this.track.tile(a, b), V = N * N + 4 * N, P = new Float32Array(V * 3), M = new Float32Array(V * 3), Sh = new Float32Array(V * 4), T = this.track; let lo = 1e9, hi = -1e9;
-    for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) { const y = g.y[k]; P[k * 3] = i * st; P[k * 3 + 1] = y; P[k * 3 + 2] = j * st; Sh[k * 4] = T.shade(x0 + i * st, z0 + j * st, y); Sh[k * 4 + 1] = g.ex[k * 3]; Sh[k * 4 + 2] = g.ex[k * 3 + 1]; Sh[k * 4 + 3] = g.ex[k * 3 + 2]; if (y < lo) lo = y; if (y > hi) hi = y; } M.set(g.n); let o = N * N; const sk = 1 + st * .55; for (const f of this.edges) for (let i = 0; i < N; i++, o++) { const k = f(i); P[o * 3] = P[k * 3]; P[o * 3 + 1] = P[k * 3 + 1] - sk; P[o * 3 + 2] = P[k * 3 + 2]; M[o * 3] = M[k * 3]; M[o * 3 + 1] = M[k * 3 + 1]; M[o * 3 + 2] = M[k * 3 + 2]; for (let q = 0; q < 4; q++) Sh[o * 4 + q] = Sh[k * 4 + q]; }
-    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(M, 3)); G.setAttribute('ex', new THREE.BufferAttribute(Sh, 4)); G.setIndex(this.idx); G.boundingSphere = new THREE.Sphere(new THREE.Vector3(S / 2, (lo + hi) / 2, S / 2), Math.hypot(S * .7072, (hi - lo) / 2 + sk));
-    const m = new THREE.Mesh(G, this.mat); m.position.set(x0, 0, z0); m.updateMatrix(); m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = l === 0 && this.q.shadow > 1; m.visible = false; m.renderOrder = 10; this.scene.add(m); const t = { m, u: 0 }; this.tiles.set(KEY(l, a, b), t); return t;
+  tile(l, a, b) { return this.add(tileData(this.track, l, a, b)); }
+  add(r) {
+    const { l, a, b } = r, K = KEY(l, a, b), S = TILE << l, old = this.tiles.get(K); if (old) return old; if (r.g) this.track.seed(a, b, r.g); const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(r.P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(r.M, 3)); G.setAttribute('ex', new THREE.BufferAttribute(r.Sh, 4)); G.setIndex(this.idx); G.boundingSphere = new THREE.Sphere(new THREE.Vector3(S / 2, (r.lo + r.hi) / 2, S / 2), Math.hypot(S * .7072, (r.hi - r.lo) / 2 + r.sk));
+    const m = new THREE.Mesh(G, this.mat); m.position.set(a * S, 0, b * S); m.updateMatrix(); m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = l === 0 && this.q.shadow > 1; m.visible = false; m.renderOrder = 10; this.scene.add(m); const t = { m, u: this.fr || 0 }; this.tiles.set(K, t); return t;
   }
-  need(l, a, b, d) { const t = this.tiles.get(KEY(l, a, b)); if (t) { t.u = this.fr; return t; } this.queue.push([d - l * 40, l, a, b]); return null; }
+  // ikki yordamchi oqim; ochilmasa bo'laklar asosiy oqimda, kadriga bittadan hisoblanadi
+  workers(id) { this.pend = new Set(); this.wk = []; try { for (let i = 0; i < 2; i++) { const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); w.n = 0; w.onmessage = e => { w.n--; this.pend.delete(KEY(e.data.l, e.data.a, e.data.b)); if (this.wk) this.add(e.data); }; w.onerror = e => { e.preventDefault?.(); for (const x of this.wk || []) x.terminate(); this.wk = []; this.pend.clear(); }; w.postMessage({ id }); this.wk.push(w); } } catch { this.wk = []; } }
+  need(l, a, b, d) { const t = this.tiles.get(KEY(l, a, b)); if (t) { t.u = this.fr; return t; } if (!this.pend.has(KEY(l, a, b))) this.queue.push([d - l * 40, l, a, b]); return null; }
+  // mashina va kamera turgan joy har doim eng aniq bo'lakda: kerak bo'lsa shu zahoti hisoblanadi
+  must(x, z) { for (let l = ROOT; l >= 0; l--) { const S = TILE << l, a = Math.floor(x / S), b = Math.floor(z / S); if (l === ROOT) { if (!this.tiles.get(KEY(l, a, b))) this.tile(l, a, b); continue; } const A = a & ~1, B = b & ~1; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const t = this.tiles.get(KEY(l, A + i, B + j)); if (t) t.u = this.fr; else this.tile(l, A + i, B + j); } } }
   select(p, budget) {
-    this.fr = (this.fr || 0) + 1; this.queue.length = 0; const show = new Set(), S0 = TILE << ROOT, px = p.x, pz = p.z, dist = (l, a, b) => { const S = TILE << l, dx = Math.max(a * S - px, 0, px - (a + 1) * S), dz = Math.max(b * S - pz, 0, pz - (b + 1) * S); return Math.hypot(dx, dz); };
+    this.fr = (this.fr || 0) + 1; this.queue.length = 0; const me = this.me; if (me) { this.must(me.p[0], me.p[2]); this.must(p.x, p.z); } const show = new Set(), S0 = TILE << ROOT, px = p.x, pz = p.z, dist = (l, a, b) => { const S = TILE << l, dx = Math.max(a * S - px, 0, px - (a + 1) * S), dz = Math.max(b * S - pz, 0, pz - (b + 1) * S); return Math.hypot(dx, dz); };
     const go = (l, a, b, t) => { const S = TILE << l; if (l && dist(l, a, b) < S * this.LF) { const c = []; let ok = true; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const d = dist(l - 1, a * 2 + i, b * 2 + j), q = this.need(l - 1, a * 2 + i, b * 2 + j, d); if (!q) ok = false; c.push([a * 2 + i, b * 2 + j, q]); } if (ok) { for (const [x, z, q] of c) go(l - 1, x, z, q); return; } } show.add(t.m); };
     const a0 = Math.floor((px - this.far) / S0), a1 = Math.floor((px + this.far) / S0), b0 = Math.floor((pz - this.far) / S0), b1 = Math.floor((pz + this.far) / S0); for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) { const t = this.need(ROOT, a, b, 0); if (t) go(ROOT, a, b, t); }
+    // mashina 1,2 soniyadan keyin boradigan joy oldindan so'raladi
+    if (me && me.speed > 12) { const ax = me.p[0] + me.v[0] * 1.2, az = me.p[2] + me.v[2] * 1.2, dd = (l, a, b) => { const S = TILE << l, dx = Math.max(a * S - ax, 0, ax - (a + 1) * S), dz = Math.max(b * S - az, 0, az - (b + 1) * S); return Math.hypot(dx, dz); }, ask = (l, a, b) => { if (!l || dd(l, a, b) >= (TILE << l) * Math.min(1, this.LF)) return; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) if (this.need(l - 1, a * 2 + i, b * 2 + j, dd(l - 1, a * 2 + i, b * 2 + j) + 60)) ask(l - 1, a * 2 + i, b * 2 + j); }; ask(ROOT, Math.floor(ax / S0), Math.floor(az / S0)); }
     for (const m of this.act) if (!show.has(m)) m.visible = false; for (const m of show) m.visible = true; this.act = show;
-    if (this.queue.length) { this.queue.sort((x, y) => x[0] - y[0]); for (let i = 0; i < budget && i < this.queue.length; i++) { const [, l, a, b] = this.queue[i]; this.tile(l, a, b); } }
+    if (this.queue.length) { this.queue.sort((x, y) => x[0] - y[0]); let i = 0; if (this.wk.length) { for (; i < this.queue.length; i++) { const w = this.wk[0].n <= this.wk[1].n ? this.wk[0] : this.wk[1]; if (w.n >= 4) break; const [, l, a, b] = this.queue[i], K = KEY(l, a, b); if (this.pend.has(K)) continue; this.pend.add(K); w.n++; w.postMessage({ l, a, b }); } } else for (; i < budget && i < this.queue.length; i++) { const [, l, a, b] = this.queue[i]; this.tile(l, a, b); } }
     if (this.tiles.size > 420) for (const [k, t] of this.tiles) if (this.fr - t.u > 240 && !show.has(t.m)) { this.scene.remove(t.m); t.m.geometry.dispose(); this.tiles.delete(k); }
   }
-  updateVeg(cam) { this.select(cam.position, 2); this.scatter(cam.position); const R = this.q.mini ? 320 : 600; if (((this.bf = (this.bf || 0) + 1) & 7) === 1) for (const m of this.bl || []) m.visible = m.userData.c.distanceTo(cam.position) < R; }
+  dispose() { for (const w of this.wk || []) w.terminate(); this.wk = null; super.dispose(); }
+  updateVeg(cam) { this.select(cam.position, 1); this.scatter(cam.position); const R = this.q.mini ? 320 : 600; if (((this.bf = (this.bf || 0) + 1) & 7) === 1) for (const m of this.bl || []) m.visible = m.userData.c.distanceTo(cam.position) < R; }
   // quruq butalar va mayda toshlar: faqat kamera atrofida, joyi doim bir xil
   scatter(p) {
     if (!this.sc || (this.sp && this.sp.distanceToSquared(p) < 300)) return; this.sp = this.sp || new THREE.Vector3(); this.sp.copy(p); const C = 13, R = this.q.mini ? 120 : 210, n = Math.ceil(R / C), a0 = Math.floor(p.x / C), b0 = Math.floor(p.z / C), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), Z = new THREE.Vector3(), o = {}, T = this.track; const k = this.sc.map(() => 0);
@@ -90,5 +96,5 @@ export class DesertWorld extends World {
       L.forEach((l, i) => { if (!l.length) return; const m = new THREE.InstancedMesh(G[i], mt, l.length); l.forEach((q, j) => m.setMatrixAt(j, q)); m.computeBoundingSphere(); m.castShadow = this.q.shadow > 0; m.receiveShadow = true; m.userData.c = m.boundingSphere.center; this.scene.add(m); (this.bl = this.bl || []).push(m); }); }
     this.colliders = makeColliders(col);
   }
-  marker(w, k) { const B = this.beam; if (!w || k <= 0) { B.visible = false; return; } B.visible = true; this.beamM.uniforms.k.value = k; if (this.mk !== w) { this.mk = w; B.position.set(w.x, this.track.ground(w.x, w.z), w.z); } }
+  marker(w, k, D = 0) { const B = this.beam; if (!w || k <= 0) { B.visible = false; return; } B.visible = true; { const f = Math.max(1, D / 260); this.beam.children[0].scale.set(f, Math.max(1, D / 700), f); } this.beamM.uniforms.k.value = k; if (this.mk !== w) { this.mk = w; B.position.set(w.x, this.track.ground(w.x, w.z), w.z); } }
 }
