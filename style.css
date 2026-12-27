@@ -98,3 +98,7 @@ em.x2,.coin em,.cg em,.strk em{font-style:normal;font-weight:900;background:var(
 .tracks{grid-template-columns:repeat(4,1fr)}
 .tk.desert canvas{background:#4a3520}.rk.desert{border-color:#d9934f}
 .vh{grid-template-columns:repeat(3,1fr)}
+.vh{grid-template-columns:repeat(2,minmax(0,1fr));gap:.4em}.vb{padding:.4em .55em;gap:.2em}.vb b{font-size:.86em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vb.lk b{color:var(--dim)}.vb small{min-height:1.1em}
+.st3{display:grid;grid-template-columns:repeat(3,1fr);gap:.25em}.st3 i{height:.32em;border-radius:1em;background:var(--ink);overflow:hidden}.st3 u{display:block;height:100%;background:var(--route)}.st3 i:nth-child(2) u{background:#4fb3ff}.st3 i:nth-child(3) u{background:#e2934d}
+.tk.offroad canvas{background:#2f3a24}.rk.offroad{border-color:#8fae5a}
+.tracks{grid-template-columns:repeat(5,1fr)}.cols3{grid-template-columns:repeat(5,minmax(0,1fr))}

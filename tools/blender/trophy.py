@@ -73,13 +73,7 @@ ext.append(box('bedf',(1.84,1.9,.04),(0,-1.70,.82),frame,.01,1)); ext.append(box
 ext.append(box('grille',(1.62,.10,.38),(0,2.80,.94),black,.03,2)); ext.append(box('bump',(1.9,.16,.12),(0,2.86,.70),black,.03,2)); ext.append(box('skid',(1.3,1.0,.04),(0,2.25,.52),metal,.02,1,rot=(math.radians(-12),0,0)))
 ext.append(box('rbar',(1.95,.10,.10),(0,-2.62,.92),black,.02,1)); ext.append(box('rbar2',(1.95,.08,.08),(0,-2.62,1.28),black,.02,1))
 for sx in (-1,1):
-    # old osma: yuqori/pastki richaglar, prujinali amortizator
-    for z0,z1 in ((.80,.64),(.52,.40)):
-        ext.append(tube('arm',[(sx*.30,1.75,z0),(sx*.84,1.5,z1)],.025,black,8,1)); ext.append(tube('arm',[(sx*.30,1.25,z0),(sx*.84,1.5,z1)],.025,black,8,1))
-    ext.append(tube('shk',[(sx*.70,1.5,.55),(sx*.48,1.42,1.18)],.045,metal,10,1)); ext.append(tube('spr',[(sx*.66,1.49,.65),(sx*.52,1.44,1.05)],.07,spring,12,1))
-    # orqa: uzun bo'ylama richag va 2 ta amortizator
-    ext.append(tube('tarm',[(sx*.42,.20,.55),(sx*.86,-1.5,.46)],.04,black,8,1))
-    for dy in (-.18,.18): ext.append(tube('rshk',[(sx*.70,-1.5+dy,.55),(sx*.62,-1.1+dy,1.22)],.045,metal,10,1)); ext.append(tube('rspr',[(sx*.69,-1.46+dy,.66),(sx*.63,-1.17+dy,1.10)],.07,spring,12,1))
+    # osma (richag, amortizator, prujina) o'yinda jonli chiziladi: car.js suspension()
     # kuzov karkasi (yuk qismi)
     ext.append(tube('cg',[(sx*.72,-.72,1.96),(sx*.74,-1.8,1.62),(sx*.78,-2.55,1.30)],.035,black,10,4))
     ext.append(tube('ms',[(sx*.88,.95,1.50),(sx*1.05,.98,1.58)],.015,black,6,1)); ext.append(box('mir',(.04,.12,.09),(sx*1.07,.98,1.60),black,.015,1))

@@ -61,6 +61,13 @@ Ko'rinishni burish: ekranni surish. Gamepad ham ishlaydi.
 - Yuk mashinasi va cho'l fayllari faqat kerak bo'lganda yuklanadi, boshqa trassalar sekinlashmaydi.
 - Model `tools/blender/truck.py` (salon `car.glb` dan olinadi), bo'yoq `tools/blender/truck_livery.py`, qum teksturalari `tools/desert_tex.py` (Poly Haven: gravelly_sand, dense_sand, CC0). Haqiqiy brend yoki logotip yo'q.
 
+### Garaj: 13 ta transport, jonli amortizatorlar, yo'lsiz hudud
+
+- **Transportlar:** ralli mashinasi, trophy truck, ralli yuk mashinasi (bepul) va 10 ta yangi: WRC xetchbek, klassik sedan, Group B kupe, rallikross, Dakar prototip, Dakar bagi, SSV (ochiq), klassik 4x4, ralli universal, klassik mini (tangaga). Har birining o'z shakli, g'ildiragi, og'irligi, tezligi, qumda yurishi bor; garajda 3 ta ko'rsatkich (tezlik, boshqaruv, qum).
+- Yangi transportlar `tools/fleet/` dan yasaladi: `fleet_cfg.py` (barcha sozlamalar), `fleet.py` (Blender), `fleet_livery.py` (bo'yoq), `gen_js.py` (`src/fleet.js`).
+- **Amortizatorlar:** richag, amortizator va prujinalar har kadrda g'ildirak bilan qisiladi/cho'ziladi (Past grafikada ham, 2 ta instanced chizish). Uchishda g'ildirak pastga osiladi.
+- **Yo'lsiz hudud** trassasi: tekislanmagan notekis yer, ketma-ket do'ngliklar, toshlar, 3 ta suv kechuvi (suvda sekinlashadi, sachraydi), yo'ldan 50 m gacha erkin chiqish.
+
 ### Kunlik bonus, kunlik missiyalar, garaj
 
 - **Kunlik bonus:** har kuni birinchi kirishda 7 kunlik zanjirdan sovg'a: 50, 75, 100 (x2 tanga kuni), 150, 200 (yangi rang), 300, 500 (x2 va "Sodiq haydovchi" vinili). Bir kun o'tkazib yuborilsa, zanjir 1-kundan boshlanadi.

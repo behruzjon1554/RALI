@@ -1,6 +1,7 @@
 // Mashina ko'rinishi: kuzov, g'ildiraklar, rul + qo'llar (IK), asboblar, planshet, chiroqlar
 import * as THREE from 'three';
 import { sticker } from './progress.js';
+import { FLEET_DATA } from './fleet.js';
 import { U, LITE, paintMaterial, matteMaterial, simpleCarMat, windshieldMaterial, mirrorMaterial } from './materials.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180;
 const A = V(0, Math.cos(66 * RAD), Math.sin(66 * RAD)), YW = V(0, Math.sin(66 * RAD), -Math.cos(66 * RAD)), XW = V(1, 0, 0), WC = V(-.36, .90, -.405), RIM = .178;
@@ -11,6 +12,12 @@ export const VIEWS = {
   trophy: { model: 'trophy', livery: 'trophy_livery', hx: .95, R: .52, hz: 1.5, O: V(0, .50, -.05), vin: [[570, 166, 330, 62], [556, 526, 330, 62], [768, 824, 330, 62]], blob: [2.9, 5.9], dirt: .62, hood: V(0, 1.62, -1.85), chase: [6.4, 2.45, 1.3], orbit: [7.4, 1.6, 1.0], exh: V(.45, .72, 2.68), mir: V(0, 1.65, 2.9) },
   truck: { model: 'truck', livery: 'truck_livery', hx: 1.0, R: .62, hz: 2.0, O: V(0, 1.05, -2.0), vin: [[732, 1153, 380, 71], [1272, 1153, 380, 71], [1223, 97, 380, 71]], blob: [3.4, 7.4], dirt: .42, hood: V(0, 3.22, -3.3), chase: [8.4, 3.3, 1.9], orbit: [9.2, 2.2, 1.5], exh: V(-1.12, 3.0, -1.0), mir: V(0, 2.4, 3.6) },
 };
+for (const [k, d] of Object.entries(FLEET_DATA)) VIEWS[k] = { model: k, livery: k + '_livery', hx: d.hx, R: d.R, hz: d.hz, O: V(...d.O), vin: d.vin, blob: [2 * d.hw + .6, d.L + .7], dirt: Math.min(1, .33 / d.R),
+  hood: d.ws ? V(0, d.ws[0][1] + .24, -(d.ws[0][0] + .10)) : V(0, 1.35, -.9), chase: [3.3 + d.L * .33, d.zt + .35, d.zt * .62], orbit: [d.L * 1.4, d.zt * .85, d.zt * .5], exh: V(d.hw * .5, d.zb + .12, -d.ry + .05), mir: V(0, d.zt - .22, -d.ry + .1) };
+// jonli osma: richaglar, amortizator va prujina g'ildirak bilan har kadrda harakatlanadi (2 ta instanced chizish)
+const UY = V(0, 1, 0), tq = new THREE.Quaternion(), tm = new THREE.Matrix4(), ts = V(), ta = V(), tb = V();
+let CYL = null, HEL = null;
+function suspGeo() { if (CYL) return; CYL = new THREE.CylinderGeometry(1, 1, 1, 8, 1); CYL.translate(0, .5, 0); const pts = []; for (let i = 0; i <= 96; i++) { const a = i / 96 * Math.PI * 2 * 7; pts.push(V(Math.cos(a), i / 96, Math.sin(a))); } HEL = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, .13, 5, false); }
 export const COLORS = [0xc20710, 0x0b4fc4, 0xf0a800, 0x0d8a45, 0x0a8f96, 0x6a1fb0, 0xf05a00, 0xe8e6df, 0x121416, 0x9aa3ab, 0xe0318c];
 const t1 = V(), t2 = V(), t3 = V(), t4 = V(), m4 = new THREE.Matrix4(), q1 = new THREE.Quaternion();
 export class CarView {
@@ -28,9 +35,29 @@ export class CarView {
       if (q.mini && !detailed) M.glass.opacity = M.glass_front.opacity = .82; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 6, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.75)'); gr.addColorStop(.6, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const bl = new THREE.Mesh(new THREE.PlaneGeometry(...S.blob), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); bl.rotation.x = -Math.PI / 2; bl.position.y = .05; bl.renderOrder = 20; this.root.add(bl); }
     // g'ildiraklar
     this.wheels = []; const w0 = N.wheel; for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const g = new THREE.Group(), s = new THREE.Group(); g.position.set(sx * S.hx, S.R, sz * S.hz); g.add(s); const w = w0.clone(true); const off = V(S.hx, S.R, -S.hz); w.position.sub(off); const side = new THREE.Group(); side.add(w); if (sx < 0) side.rotation.y = Math.PI; s.add(side); this.root.add(g); this.wheels.push({ g, s, sx, sz }); } w0.removeFromParent();
+    if (detailed || !q.mini) this.suspension(kind, q, u);
     if (detailed) this.cockpit(N);
     this.root.updateMatrixWorld(true); this.steerV = 0; this.lean = V(); this.t = 0; this.brakeV = 0; this.chest = null;
   }
+  suspension(kind, q, u) {
+    suspGeo(); const S = this.S, s = S.R / .45, L = this.links = [], ax = kind === 'truck' ? 'axle' : S.R >= .38 ? 'arm' : 'strut';
+    // a, b: (i, wy) -> nuqta; k: 0 quvur, 1 amortizator, 2 shtok, 3 prujina
+    for (let i = 0; i < 4; i++) { const add = (a, b, r, k) => L.push({ a, b, r, k, wi: i }), sx = [-1, 1, -1, 1][i], sz = i < 2 ? -1 : 1, z = sz * S.hz, hub = (dy, ix = .80) => (j, wy) => ta.set(sx * S.hx * ix, wy + dy, z);
+      if (ax === 'arm' && sz > 0) { add(() => V(sx * S.hx * .40, S.R + .02 * s, z - 1.35 * s), hub(0, .80), .045 * s, 0);
+        for (const dz of [-.16, .14]) { const T = V(sx * S.hx * .64, S.R + .95 * s, z - .30 * s + dz * s); add(() => T, (j, wy) => ta.set(sx * S.hx * .78, wy + .04 * s, z + dz * s), .058 * s, 1); add((j, wy) => ta.set(sx * S.hx * .78, wy + .04 * s, z + dz * s), () => T, .022 * s, 2); if (dz < 0) add((j, wy) => ta.set(sx * S.hx * .77, wy + .14 * s, z + dz * s), () => tb.copy(T).lerp(ta, .12), .085 * s, 3); } }
+      else if (ax === 'arm') { for (const dz of [-.24, .24]) { add(() => V(sx * S.hx * .30, S.R + .16 * s, z + dz * s), hub(.11 * s, .80), .030 * s, 0); add(() => V(sx * S.hx * .26, S.R - .14 * s, z + dz * 1.15 * s), hub(-.11 * s, .82), .034 * s, 0); }
+        const T = V(sx * S.hx * .52, S.R + .58 * s, z + .10 * sz); add(() => T, hub(-.07 * s, .72), .062 * s, 1); add(hub(-.07 * s, .72), () => T, .024 * s, 2); add(hub(.02 * s, .71), () => tb.copy(T).lerp(ta, .1), .09 * s, 3); }
+      else if (ax === 'axle') { if (sx < 0) add(hub(0, .82), (j, wy) => ta.set(S.hx * .82, this.wy ? this.wy[i + 1] : wy, z), .085, 0); const T = V(sx * .62, S.R + .78, z + .30); add(() => T, (j, wy) => ta.set(sx * S.hx * .80, wy + .02, z + .24), .055, 1); add((j, wy) => ta.set(sx * S.hx * .80, wy + .02, z + .24), () => T, .022, 2); }
+      else { const T = V(sx * (S.hx - .20), S.R + .46, z); add(() => T, hub(.03, .82), .035, 1); add(hub(.03, .82), () => T, .014, 2); add(hub(.08, .81), () => tb.copy(T).lerp(ta, .35), .062, 3); add(() => V(sx * S.hx * .32, S.R - .09, z - .16 * sz), hub(-.08, .82), .02, 0); } }
+    const mat = c => simpleCarMat(u, { color: c, roughness: .5, metalness: .6 }), nt = L.filter(l => l.k < 3).length, ns = L.length - nt;
+    this.sT = new THREE.InstancedMesh(CYL, mat(0xffffff), nt); this.sS = new THREE.InstancedMesh(HEL, mat(kind === 'truck' ? 0x2a2c30 : 0xc81e12), Math.max(1, ns)); this.sS.count = ns;
+    let it = 0; for (const l of L) if (l.k < 3) this.sT.setColorAt(it++, new THREE.Color(l.k === 0 ? (ax === 'axle' ? 0x1a1c20 : 0x9aa0a6) : l.k === 1 ? 0xc9a227 : 0xd8dce0));
+    for (const m of [this.sT, this.sS]) { m.frustumCulled = false; m.castShadow = !q.mini; this.root.add(m); } this.M.sT = this.sT.material; this.M.sS = this.sS.material;
+  }
+  suspUpdate(wy) { if (!this.links) return; this.wy = wy; let it = 0, is = 0;
+    for (let n = 0; n < this.links.length; n++) { const l = this.links[n], wi = l.wi, y = wy ? wy[wi] : this.S.R; const a = ts.copy(l.a(wi, y)), b = tb.copy(l.b(wi, y)); const d = b.sub(a), len = d.length(); if (len < 1e-4) continue; tq.setFromUnitVectors(UY, d.divideScalar(len));
+      const L2 = l.k === 1 ? len * .55 : l.k === 3 ? len : len; tm.compose(a, tq, ta.set(l.r, L2, l.r)); if (l.k === 3) this.sS.setMatrixAt(is++, tm); else this.sT.setMatrixAt(it++, tm); }
+    this.sT.instanceMatrix.needsUpdate = true; this.sS.instanceMatrix.needsUpdate = true; }
   gauges(M, u) {
     const face = (max, step, lab, red) => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#0d0e11'; g.fillRect(0, 0, 256, 256); const an = v => (135 + 270 * v / max) * RAD; g.lineWidth = 14; g.strokeStyle = '#d8141a'; g.beginPath(); g.arc(128, 128, 108, an(red), an(max)); g.stroke(); for (let v = 0; v <= max; v += step / 2) { const a = an(v), big = v % step === 0, r = big ? 90 : 101; g.strokeStyle = '#f4f4f0'; g.lineWidth = big ? 5 : 2.5; g.beginPath(); g.moveTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); g.lineTo(128 + Math.cos(a) * 114, 128 + Math.sin(a) * 114); g.stroke(); if (big) { g.fillStyle = '#fff'; g.font = `700 ${max > 100 ? 21 : 29}px Rubik, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(v, 128 + Math.cos(a) * 71, 128 + Math.sin(a) * 71); } } g.fillStyle = '#ff5a36'; g.font = '700 20px Rubik, sans-serif'; g.fillText(lab, 128, 190); const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return simpleCarMat(u, { map: t, roughness: .4, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .55 }); };
     this.mSp = face(220, 20, 'km/h', 180); this.mRp = face(8, 1, 'x1000', 6.5); const c = this.tc = document.createElement('canvas'); c.width = 256; c.height = 356; this.tg = c.getContext('2d'); const t = this.tt = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; M.screen = simpleCarMat(u, { color: 0x111111, map: t, roughness: .25, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .95 });
@@ -56,7 +83,7 @@ export class CarView {
   // holat -> ko'rinish. s: {steer, wheels[y,spin], vf, rpm, brake, ax, ay, dt}
   update(s, dt) {
     this.root.updateMatrixWorld(); this.u.inv.value.copy(this.root.matrixWorld).invert(); this.t += dt;
-    for (let i = 0; i < 4; i++) { const w = this.wheels[i]; w.g.position.y = s.wy ? s.wy[i] : this.S.R; w.g.rotation.y = w.sz < 0 ? -s.steer : 0; w.s.rotation.x = -(s.spin ? s.spin[i] : 0); }
+    for (let i = 0; i < 4; i++) { const w = this.wheels[i]; w.g.position.y = s.wy ? s.wy[i] : this.S.R; w.g.rotation.y = w.sz < 0 ? -s.steer : 0; w.s.rotation.x = -(s.spin ? s.spin[i] : 0); } this.suspUpdate(s.wy);
     this.brakeV += ((s.brake > .1 ? 3.2 : .35) - this.brakeV) * Math.min(1, dt * 20); this.M.lamp_rear.emissiveIntensity = this.brakeV; if (!this.detailed) return;
     this.steerV += (Math.max(-1, Math.min(1, s.steer / .40)) - this.steerV) * Math.min(1, dt * 16); const ang = -this.steerV * 98 * RAD + Math.sin(this.t * 31) * .012 * Math.min(1, Math.abs(s.vf) / 14); this.sw.quaternion.setFromAxisAngle(A, ang);
     const kmh = Math.abs(s.vf) * 3.6; this.nS.rotation.z = (135 - 270 * Math.min(kmh, 220) / 220) * RAD; this.nR.rotation.z = (135 - 270 * Math.min(s.rpm, 8000) / 8000) * RAD;

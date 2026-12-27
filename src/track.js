@@ -39,6 +39,14 @@ export const TRACKS = {
     natural: (x, z) => fbm(x / 240, z / 240, 4, 37) * 22 + fbm(x / 48, z / 48, 3, 71) * 1.8,
     edge: (d, x, z) => smooth(70, 260, d) * (20 + 24 * fbm(x / 170, z / 170, 3, 83)),
   },
+  // yo'lsiz hudud: tekislanmagan yer, ketma-ket do'ngliklar (whoops), toshlar, suv kechuvlari, keng erkin hudud
+  offroad: {
+    id: 'offroad', half: 5.2, seed: 71, heading: 0, treeDensity: .42, sunAz: 2.0, grip: .95, rough: 1, free: 50, smoothY: 4, slope: .36, jumpH: 1.6,
+    segs: [S(160), R(35, 90), S(140, { whoop: 120 }), L(70, 45), S(90, { water: 60 }), R(95, 30), S(180, { jump: 90 }), L(40, 80), S(150, { whoop: 130 }), R(150, 22, { hp: 1 }), S(120), L(55, 55), S(110, { water: 70 }), R(60, 40), L(60, 40),
+      S(200, { jump: 110 }), R(80, 35), S(130, { whoop: 110 }), L(110, 28), S(100, { water: 55 }), R(45, 70), S(160, { jump: 80 }), L(160, 20, { hp: 1 }), S(140), R(70, 50), S(220, { whoop: 180 }), L(35, 120), S(180)],
+    natural: (x, z) => fbm(x / 190, z / 190, 4, 71) * 26 + fbm(x / 42, z / 42, 3, 73) * 3.4 + vnoise(x / 9, z / 9, 75) * .55,
+    edge: (d, x, z) => smooth(70, 260, d) * (18 + 26 * fbm(x / 160, z / 160, 3, 79)),
+  },
   // cho'l: keng yo'l, qum tepalar (shamolga qarshi yotiq, orqasi tik), uzun to'g'rilar va katta sakrashlar
   desert: {
     id: 'desert', half: 6.2, seed: 53, heading: 0, treeDensity: 0, sunAz: .55, weather: 'dry', grip: .93, sand: 1, jumpH: 2.1, slope: .26,
@@ -57,21 +65,23 @@ export function buildTrack(id) {
   const T = TRACKS[id], half = T.half;
   // 1) egrilik profili -> silliqlash -> integrallash
   let total = 0; for (const s of T.segs) { s.s0 = total; total += s.len; s.s1 = total; }
-  const n = Math.floor(total / DS) + 1, k0 = new Float64Array(n), jumps = [];
+  const n = Math.floor(total / DS) + 1, k0 = new Float64Array(n), jumps = [], whoops = [], waters = [];
   for (const s of T.segs) {
     if (s.ang) for (let i = Math.ceil(s.s0 / DS); i * DS < s.s1; i++) k0[i] = Math.sign(s.ang) / s.r;
-    if (s.jump) jumps.push(s.s0 + s.jump);
+    if (s.jump) jumps.push(s.s0 + s.jump); if (s.whoop) whoops.push([s.s0 + 10, s.s0 + 10 + s.whoop]); if (s.water) waters.push({ s0: s.s0 + (s.len - s.water) / 2, s1: s.s0 + (s.len + s.water) / 2 });
   }
   const gauss = (a, sig) => { const m = Math.ceil(sig * 3), o = new Float64Array(a.length); let W = []; for (let j = -m; j <= m; j++) W.push(Math.exp(-j * j / 2 / sig / sig)); for (let i = 0; i < a.length; i++) { let q = 0, w = 0; for (let j = -m; j <= m; j++) { const b = Math.min(a.length - 1, Math.max(0, i + j)); q += a[b] * W[j + m]; w += W[j + m]; } o[i] = q / w; } return o; };
   const k = gauss(k0, 2.6), x = new Float64Array(n), z = new Float64Array(n), h = new Float64Array(n); h[0] = T.heading;
   for (let i = 1; i < n; i++) { h[i] = h[i - 1] + (k[i - 1] + k[i]) * .5 * DS; const m = (h[i] + h[i - 1]) * .5; x[i] = x[i - 1] + Math.sin(m) * DS; z[i] = z[i - 1] - Math.cos(m) * DS; }  // yo'nalish: h=0 -> -Z
   // 2) balandlik
   const raw = new Float64Array(n); for (let i = 0; i < n; i++) raw[i] = T.natural(x[i], z[i]);
-  const y = gauss(raw, 11);
+  const y = gauss(raw, T.smoothY || 11);
   for (let i = 0; i < n; i++) { const e = Math.min(smooth(0, 60, i * DS - 20), smooth(0, 60, total - i * DS - 10)); y[i] = lerp(gaussFlat(y, i, n), y[i], e); }
   function gaussFlat(a, i) { return i * DS < 90 ? a[10] : a[n - 12]; }
   { const g = (T.slope || .20) * DS, a = Float64Array.from(y), b = Float64Array.from(y); for (let i = 1; i < n; i++) a[i] = Math.max(a[i - 1] - g, Math.min(a[i - 1] + g, a[i])); for (let i = n - 2; i >= 0; i--) b[i] = Math.max(b[i + 1] - g, Math.min(b[i + 1] + g, b[i])); for (let i = 0; i < n; i++) y[i] = (a[i] + b[i]) / 2; }   // nishablik chegarasi
-  const y2 = gauss(y, 6); y.set(y2);
+  const y2 = gauss(y, T.smoothY ? 2.5 : 6); y.set(y2);
+  for (const [a, b] of whoops) for (let i = Math.ceil(a / DS); i * DS < b && i < n; i++) { const d = i * DS - a; y[i] += .50 * (.5 - .5 * Math.cos(d / 9.5 * Math.PI * 2)) * smooth(0, 15, d) * smooth(0, 15, b - a - d); }
+  for (const w of waters) { const i0 = Math.ceil((w.s0 - 30) / DS), i1 = Math.min(n - 1, Math.floor((w.s1 + 30) / DS)); let m = 0; for (let i = i0; i <= i1; i++) m += y[i]; m /= i1 - i0 + 1; for (let i = i0; i <= i1; i++) { const d = Math.min(i * DS - (w.s0 - 30), w.s1 + 30 - i * DS); y[i] = lerp(y[i], m, smooth(0, 16, d)) - 1.15 * smooth(10, 26, d); } w.level = m - 1.15 + .52; }
   for (const j of jumps) for (let i = 0; i < n; i++) { const d = i * DS - j; if (d > -20 && d < 11) { const J = T.jumpH || 1.25; y[i] += d < 0 ? J * smooth(-20, 1, d) ** 1.25 : J * (1 - smooth(0, 11, d)); } }
   const bank = gauss(k0.map(v => Math.max(-.075, Math.min(.075, -v * 2.1))), 4);
 
@@ -100,7 +110,7 @@ export function buildTrack(id) {
       const d = q.d, near = q.h, e = smooth(half + 2, half + 9, d), base = lerp(near, q.idw, e);
       const ditch = -.30 * smooth(half + .5, half + 1.7, d) * (1 - smooth(half + 2.2, half + 4, d));
       const rough = smooth(half - .5, half + 2, d) * vnoise(px / 2.3, pz / 2.3, rn) * .09, crown = -.05 * Math.min(1, (d / half) ** 2), rut = -.05 * Math.exp(-((Math.abs(q.lat) - .95) ** 2) / .10) * (d < half ? 1 : 0);
-      hh = lerp(base, nat, smooth(half + 4, REACH - 1, d)) + ditch + rough + crown + rut + (d < half ? vnoise(px / 5, pz / 5, rn + 3) * .035 : 0);
+      hh = lerp(base, nat, smooth(half + 4, REACH - 1, d)) + (T.rough ? .25 * rough : ditch + rough + crown + rut) + (d < half ? vnoise(px / 5, pz / 5, rn + 3) * .035 : 0) + (T.rough ? (vnoise(px / 3.1, pz / 3.1, rn + 7) * .21 + vnoise(px / 1.15, pz / 1.15, rn + 9) * .05) * T.rough : 0);
     }
     if (out) { out.d = q.i < 0 ? 1e3 : q.d; out.lat = q.lat; out.s = q.s; out.i = q.i; out.h = hh; }
     return hh;
@@ -125,5 +135,5 @@ export function buildTrack(id) {
   const v = new Float64Array(n); for (let i = 0; i < n; i++) v[i] = Math.min(50, Math.sqrt(7.5 / Math.max(1e-4, Math.abs(k[i])))); for (const j of jumps) for (let i = Math.floor((j - 16) / DS); i < j / DS; i++) v[i] = Math.min(v[i], 27);
   for (let i = n - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * 4.6 * DS));
   const at = (s, lat = 0, o = {}) => { const f = Math.max(0, Math.min(n - 1.001, s / DS)), i = Math.floor(f), t = f - i, hd = lerp(h[i], h[i + 1], t); o.x = lerp(x[i], x[i + 1], t) + Math.cos(hd) * lat; o.z = lerp(z[i], z[i + 1], t) + Math.sin(hd) * lat; o.h = hd; o.k = k[i]; o.i = i; o.y = ground(o.x, o.z); return o; };
-  return { id, T, half, n, total, x, y, z, h, k, bank, v, jumps, notes, start, finish, checks, nearest, ground, surface, at, bounds: { minx, maxx, minz, maxz }, REACH };
+  return { id, T, half, n, total, x, y, z, h, k, bank, v, jumps, waters, notes, start, finish, checks, nearest, ground, surface, at, bounds: { minx, maxx, minz, maxz }, REACH };
 }

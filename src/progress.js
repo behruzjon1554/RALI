@@ -2,6 +2,7 @@
 import { lang } from './i18n.js';
 import { times, settings } from './settings.js';
 import { TRACK_IDS } from './track.js';
+import { FLEET_DATA } from './fleet.js';
 const K = 'ralli.prog', B = 'ralli.board', rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }, wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 const st = { drift: 0, driftBest: 0, jumps: 0, air: 0, vmax: 0, clean: 0, wins: 0, online: 0, mud: 0, fins: {}, done: {}, title: 'rookie', ...rd(K, {}) }; if (!st.id) st.id = crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36);
 export const stats = st, saveP = () => wr(K, st);
@@ -55,7 +56,7 @@ export function sticker(id, w = 640, h = 120) {
 // ---- tanga, kunlik bonus, kunlik missiyalar, garaj ----
 // telefon vaqti bo'yicha mahalliy sana: YYYY-MM-DD
 const today = (o = 0) => { const d = new Date(); d.setDate(d.getDate() + o); return d.toLocaleDateString('sv'); };
-st.coins = st.coins || 0; st.paints = st.paints || [0]; st.races = st.races || 0;
+st.coins = st.coins || 0; st.paints = st.paints || [0]; st.vehs = st.vehs || ['car', 'trophy', 'truck']; st.races = st.races || 0;
 // 7 kunlik zanjir: har kuni kattaroq; 3-kuni ikki baravar tanga, 7-kuni katta sovg'a va "Sodiq haydovchi"
 export const STREAK = [{ c: 50 }, { c: 75 }, { c: 100, x2: 1 }, { c: 150 }, { c: 200, paint: 7 }, { c: 300 }, { c: 500, x2: 1, title: 'loyal' }];
 const DPOOL = [
@@ -87,4 +88,5 @@ export function raceCoins({ first, record, clean, rivals }) { st.races++; return
 // garaj: ranglar (car.js COLORS bilan bir xil tartib)
 export const PAINT_PRICE = [0, 300, 300, 300, 300, 300, 300, 900, 900, 1200, 1500];
 export const ownPaint = i => st.paints.includes(i);
-export function buy(kind, id) { const price = kind === 'paint' ? PAINT_PRICE[id] : titleOf(id)?.price; if (price == null || st.coins < price || (kind === 'paint' ? ownPaint(id) : st.done[id])) return false; st.coins -= price; if (kind === 'paint') st.paints.push(id); else st.done[id] = Date.now(); saveP(); return true; }
+export const ownVeh = id => st.vehs.includes(id), vehPrice = id => FLEET_DATA[id]?.price ?? 0;
+export function buy(kind, id) { const price = kind === 'paint' ? PAINT_PRICE[id] : kind === 'veh' ? vehPrice(id) : titleOf(id)?.price; if (price == null || st.coins < price || (kind === 'paint' ? ownPaint(id) : kind === 'veh' ? ownVeh(id) : st.done[id])) return false; st.coins -= price; if (kind === 'paint') st.paints.push(id); else if (kind === 'veh') st.vehs.push(id); else st.done[id] = Date.now(); saveP(); return true; }

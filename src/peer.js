@@ -2,6 +2,7 @@
 // Firebase ulansa (src/firebase-config.js) o'yin o'sha Room sinfiga o'tadi. Bu sinf Room bilan bir xil interfeysga ega.
 import { Room } from './net.js';
 import { params, settings } from './settings.js';
+import { KINDS } from './physics.js';
 import { myTitle, okTitle, share, merge } from './progress.js';
 const TEST = params.get('peer') && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? { host: 'localhost', port: 9100, path: '/', secure: false } : {};   // faqat mahalliy sinov uchun
 import { TRACK_IDS as TRACKS } from './track.js';
@@ -24,10 +25,10 @@ export class PeerRoom extends Room {
       r.slot = m.slot; r.meta = m.meta; r.players = m.players; r.off = m.now - Date.now(); r.run(); for (const k of Object.keys(r.players)) if (+k !== r.slot) for (const label of ['c', 'p']) r.bind(+k, r.peer.connect(r.players[k].pid, { label, reliable: label === 'c', serialization: 'json', metadata: { slot: r.slot, uid: r.id } }), label); return r;
     } catch (e) { r.peer.destroy(); throw e; }
   }
-  me(name, color) { return { uid: this.id, name: cleanName(name), color, ready: 0, mic: false, pid: this.peer.id, title: myTitle(), veh: (['car', 'truck', 'trophy'].includes(settings.vehicle) ? settings.vehicle : 'car') }; }
+  me(name, color) { return { uid: this.id, name: cleanName(name), color, ready: 0, mic: false, pid: this.peer.id, title: myTitle(), veh: (KINDS.includes(settings.vehicle) ? settings.vehicle : 'car') }; }
   // xona "eshigi": kod bo'yicha topiladigan manzil, uni boshlovchi ushlab turadi
   async openDoor() { const d = await open(DOOR + this.code); if (this.gone) return d.destroy(); this.door = d; d.on('connection', c => c.on('data', m => { if (m?.k === 'hello') this.hello(c, m.p || {}); })); }
-  hello(c, p) { const no = e => c.send({ k: 'no', e }); if (!this.isHost) return no('eNoRoom'); if (this.meta.state !== 'lobby') return no('eStarted'); let s = 0; while (s < 4 && this.players[s]) s++; if (s > 3) return no('eFull'); const q = { uid: String(p.uid).slice(0, 60), name: cleanName(p.name), color: Math.max(0, Math.min(10, p.color | 0)), ready: 0, mic: false, pid: String(p.pid).slice(0, 80), title: okTitle(p.title), veh: ['truck', 'trophy'].includes(p.veh) ? p.veh : 'car' }; this.players = { ...this.players, [s]: q }; this.last[s] = performance.now(); c.send({ k: 'ok', slot: s, meta: this.meta, players: this.players, now: this.now }); this.all({ k: 'join', s, p: q }, false, s); this.emit('players'); }
+  hello(c, p) { const no = e => c.send({ k: 'no', e }); if (!this.isHost) return no('eNoRoom'); if (this.meta.state !== 'lobby') return no('eStarted'); let s = 0; while (s < 4 && this.players[s]) s++; if (s > 3) return no('eFull'); const q = { uid: String(p.uid).slice(0, 60), name: cleanName(p.name), color: Math.max(0, Math.min(10, p.color | 0)), ready: 0, mic: false, pid: String(p.pid).slice(0, 80), title: okTitle(p.title), veh: KINDS.includes(p.veh) ? p.veh : 'car' }; this.players = { ...this.players, [s]: q }; this.last[s] = performance.now(); c.send({ k: 'ok', slot: s, meta: this.meta, players: this.players, now: this.now }); this.all({ k: 'join', s, p: q }, false, s); this.emit('players'); }
   run() {
     this.peer.on('connection', c => { const s = c.metadata?.slot, u = c.metadata?.uid; let n = 0; const go = () => { if (this.players[s]?.uid === u) this.bind(s, c, c.label); else if (n++ < 40 && !this.gone) setTimeout(go, 150); else c.close(); }; go(); }); this.iv = setInterval(() => this.beat(), 1000); this.bye = () => { this.all({ k: 'bye' }); this.peer.destroy(); this.door?.destroy(); }; addEventListener('pagehide', this.bye);
   }
