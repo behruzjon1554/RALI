@@ -5,8 +5,8 @@ export const GEARS = [44, 74, 108, 146, 182, 214];       // har uzatmaning eng y
 export const CAR = { id: 'car', mass: 1020, Ix: 1250, Iy: 1180, Iz: 460, power: 97000, fmax: 5300, drag: .436, roll: 175, hx: .70, hz: 1.19, R: .30, top: .60, rest: .36, kS: 30000, cS: 2700, maxSteer: .62,
   gears: GEARS, wb: 2.38, wy: [.10, .50], bump: .20, ly: .319, sink: 1.05, body: { x: .72, z: [-1.7, 0, 1.7], top: 1.38, bot: .20 }, bx: .80, bz: 1.80, cz: [-1.05, 0, 1.05], cr: .78 };
 // ralli-reyd yuk mashinasi: og'ir, uzun osma, katta g'ildirak - qumda kam botadi (sink), lekin burilishda og'irroq
-export const TRUCK = { id: 'truck', mass: 2300, Ix: 4200, Iy: 6400, Iz: 1500, power: 196000, fmax: 11600, drag: 1.15, roll: 430, agil: .88, mu: .90, hx: 1.0, hz: 2.0, R: .62, top: 1.07, rest: .56, kS: 52000, cS: 6400, maxSteer: .56,
-  gears: [42, 72, 104, 138, 168, 196], wb: 4.0, wy: [.36, .86], bump: .34, ly: .45, sink: .22, body: { x: 1.15, z: [-3.2, 0, 3.2], top: 2.9, bot: .55 }, bx: 1.25, bz: 3.45, cz: [-2.6, -1.3, 0, 1.3, 2.6], cr: 1.22 };
+export const TRUCK = { id: 'truck', mass: 2300, Ix: 4200, Iy: 6400, Iz: 1500, power: 275000, fmax: 14200, vmax: 230, drag: 1.15, roll: 430, agil: 1.02, mu: .97, steerRate: 10, hx: 1.0, hz: 2.0, R: .62, top: 1.07, rest: .56, kS: 52000, cS: 6400, maxSteer: .62,
+  gears: [48, 82, 118, 156, 194, 232], wb: 4.0, wy: [.36, .86], bump: .34, ly: .45, sink: .22, body: { x: 1.15, z: [-3.2, 0, 3.2], top: 2.9, bot: .55 }, bx: 1.25, bz: 3.45, cz: [-2.6, -1.3, 0, 1.3, 2.6], cr: 1.22 };
 // trophy truck (Baja pikap): yengilroq va chaqqon, juda uzun osma, qumda yaxshi; eng tez cho'l mashinasi
 export const TROPHY = { id: 'trophy', mass: 1750, Ix: 2100, Iy: 2900, Iz: 800, power: 182000, fmax: 9400, drag: .80, roll: 300, agil: .96, mu: .96, sandGrip: 1.06, hx: .95, hz: 1.5, R: .52, top: .91, rest: .50, kS: 38000, cS: 4300, maxSteer: .60,
   gears: [46, 78, 112, 148, 182, 212], wb: 3.0, wy: [.22, .80], bump: .32, ly: .36, sink: .38, body: { x: .95, z: [-2.5, 0, 2.5], top: 1.95, bot: .45 }, bx: 1.05, bz: 2.75, cz: [-1.9, -.65, .65, 1.9], cr: .98, droop: .14 };
@@ -38,12 +38,12 @@ export class Vehicle {
     const f = [-R[2], -R[5], -R[8]], r = [R[0], R[3], R[6]], u = [R[1], R[4], R[7]];
     const vf = v[0] * f[0] + v[1] * f[1] + v[2] * f[2], vr = v[0] * r[0] + v[1] * r[1] + v[2] * r[2], sp = Math.hypot(v[0], v[1], v[2]); this.vf = vf; this.vr = vr; this.speed = sp;
     // rul: tezlikka qarab cheklov + sirpanishga qarshi yordam
-    const beta = vf > 3 ? Math.atan2(vr, vf) : 0, lim = C.maxSteer / (1 + Math.max(0, vf - 5) * .030), target = clamp(this.inSteer * lim + clamp(beta * .70, -.42, .42) * clamp((vf - 4) / 6, 0, 1), -C.maxSteer, C.maxSteer); this.steer += clamp(target - this.steer, -7.5 * dt, 7.5 * dt);
+    const beta = vf > 3 ? Math.atan2(vr, vf) : 0, lim = C.maxSteer / (1 + Math.max(0, vf - 5) * .030), target = clamp(this.inSteer * lim + clamp(beta * .70, -.42, .42) * clamp((vf - 4) / 6, 0, 1), -C.maxSteer, C.maxSteer); const sr = (C.steerRate || 7.5) * dt; this.steer += clamp(target - this.steer, -sr, sr);
     // uzatma / dvigatel
     const kmh = Math.abs(vf) * 3.6; if (this.shift > 0) this.shift -= dt; else if (vf > 0) { if (this.gear < 6 && kmh > GEARS[this.gear - 1] * .955) { this.gear++; this.shift = .20; } else if (this.gear > 1 && kmh < GEARS[this.gear - 2] * .70) { this.gear--; this.shift = .10; } } else this.gear = 1;
     const rt = 950 + 6100 * clamp(kmh / GEARS[this.gear - 1], 0, 1.05); let spin = 0;
     let rev = this.brake > .1 && vf < 1.0 && this.throttle < .1, drive = 0;
-    if (rev) drive = vf > -9 ? -3600 * K * this.brake : 0; else if (this.shift <= 0) drive = this.throttle * Math.min(C.fmax * (1 - .10 * this.gear + .10), C.power / Math.max(vf, 6)) * this.power;
+    if (rev) drive = vf > -9 ? -3600 * K * this.brake : 0; else if (this.shift <= 0) drive = this.throttle * Math.min(C.fmax * (1 - .10 * this.gear + .10), C.power / Math.max(vf, 6)) * this.power * (C.vmax ? clamp((C.vmax - kmh) / 4, 0, 1) : 1);
     if (this.throttle < .05 && !rev) drive -= clamp(vf, -1, 1) * 420 * K;
     const brk = rev ? 0 : this.brake * 9800 * K; let nC = 0, off = 0, slipSum = 0; const F = [0, -m * G, 0];
     let tx = 0, ty = 0, tz = 0; this.maxd = 0;
