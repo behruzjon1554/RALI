@@ -9,7 +9,7 @@ const train = (x, z, a, b, l, w, k, s) => { const al = x * a + z * b, ac = x * -
 const smax = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.max(a, b) + h * h * k * .25; };
 export const STAGES = {
   dunes: {
-    id: 'dunes', seed: 211, sun: { az: -.93, el: 19, col: 0xffd9a8, k: 5.7 }, car: { vmax: 285, power: 3.6, drag: .55, gears: 1.38 },
+    id: 'dunes', seed: 211, sun: { az: -.93, el: 19, col: 0xffd9a8, k: 5.7 }, car: { vmax: 285, power: 3.1, drag: .55, gears: 1.38 },
     // [uzunlik, burilish (daraja)]: burilish shu bo'lakdan OLDINGI nuqtada bo'ladi
     heading: 127, legs: [[900, 0], [1250, 30], [1050, -46], [1500, 24], [950, 40], [1450, -58], [1150, 22], [1300, 44], [1000, -32], [1500, -36], [1200, 56], [1150, -30]],
     lane: 52,                                                            // toshsiz yo'lak: markazdan har tomonga metr (oddiy trassaning 8 barobari)
@@ -69,4 +69,4 @@ export function sand(v, T, dt, gas) {
 }
 export const dug = (v, T) => { v.bog = 0; v.free = 5; T.sink.k = 0; };
 // bu rejimda mashina kuchliroq: qattiq qumda 230+ km/soat
-export const tune = (C, T) => { const k = T.stage.car; return { ...C, vmax: k.vmax, power: C.power * k.power, fmax: C.fmax * 1.35, drag: C.drag * k.drag, gears: C.gears.map(g => Math.round(g * k.gears)) }; };
+export const tune = (C, T) => { const k = T.stage.car; return { ...C, vmax: k.vmax, power: C.power * k.power, fmax: C.fmax * 1.15, drag: C.drag * k.drag, gears: C.gears.map(g => Math.round(g * k.gears)) }; };

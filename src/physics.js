@@ -45,7 +45,7 @@ export class Vehicle {
     const kmh = Math.abs(vf) * 3.6; if (this.shift > 0) this.shift -= dt; else if (vf > 0) { if (this.gear < 6 && kmh > GEARS[this.gear - 1] * .955) { this.gear++; this.shift = .20; } else if (this.gear > 1 && kmh < GEARS[this.gear - 2] * .70) { this.gear--; this.shift = .10; } } else this.gear = 1;
     const rt = 950 + 6100 * clamp(kmh / GEARS[this.gear - 1], 0, 1.05); let spin = 0;
     let rev = this.brake > .1 && vf < 1.0 && this.throttle < .1, drive = 0;
-    if (rev) drive = vf > -9 ? -3600 * K * this.brake : 0; else if (this.shift <= 0) drive = this.throttle * Math.min(C.fmax * 1.12 * (1 - .07 * this.gear + .07), C.power * 1.38 / Math.max(vf, 6)) * this.power * (C.vmax ? clamp((C.vmax - kmh) / 4, 0, 1) : 1) * (this.cut || 1);
+    if (rev) drive = vf > -9 ? -3600 * K * this.brake : 0; else if (this.shift <= 0) drive = this.throttle * Math.min(C.fmax * 1.32 * (1 - .07 * this.gear + .07), C.power * 1.62 / Math.max(vf, 6)) * this.power * (C.vmax ? clamp((C.vmax - kmh) / 4, 0, 1) : 1) * (this.cut || 1);
     if (this.throttle < .05 && !rev) drive -= clamp(vf, -1, 1) * 420 * K;
     if (!rev && this.player && this.throttle > .3 && f[1] > 0) drive += m * G * Math.min(.45, f[1]) * .8 * (T.T.hill ?? 1);   // tikka tepalikda tezlik o'lib qolmasin
     const brk = rev ? 0 : this.brake * 9800 * K; let nC = 0, off = 0, slipSum = 0; const F = [0, -m * G, 0];
@@ -110,7 +110,7 @@ export class Vehicle {
   }
   // burilish yordami: 1) oldindagi burilishga sig'adigan tezlikkacha o'zi sekinlashadi, 2) yo'l chetiga olib ketayotganda yumshoq qaytaradi
   help(dt, vf, sp, latA, g, D, hb, gnd) {
-    const T = this.track, S = this.surf, v = this.v; if (S.d > T.half + 14 || vf < 8) return 0; const DEC = 15, A = (T.half < 4.2 || T.T.rough ? 48 : 64) * .76 * g * Math.min(1, this.C.agil || 1); let lim = 1e9; const far = Math.min(170, vf * vf / (2 * DEC) + vf * .2), N = T.n - 1, K = x => T.k[Math.max(0, Math.min(N, Math.floor(x / 2)))];
+    const T = this.track, S = this.surf, v = this.v; if (S.d > T.half + 14 || vf < 8) return 0; const DEC = 15, A = (T.T.rough ? 34 : T.half < 4.2 ? 48 : 64) * .76 * g * Math.min(1, this.C.agil || 1); let lim = 1e9; const far = Math.min(170, vf * vf / (2 * DEC) + vf * .2), N = T.n - 1, K = x => T.k[Math.max(0, Math.min(N, Math.floor(x / 2)))];
     for (let d = 0; d < far; d += 5) { const x = S.s + d, k = Math.abs(K(x - 8) + 2 * K(x - 4) + 2 * K(x) + 2 * K(x + 4) + K(x + 8)) / 8; if (k < .003) continue; const l = Math.sqrt(A * (1 / k + T.half * .5) + 2 * DEC * Math.max(0, d - vf * .08)); if (l < lim) lim = l; } lim *= this.pace; this.limV = lim;
     if (vf > lim) this.cut = clamp(1 - (vf - lim) * .6, .05, 1); if (vf > lim && gnd > .2) { const a = Math.min(19, (vf - lim) * 3.6) * dt / sp; for (let i = 0; i < 3; i++) v[i] -= v[i] * a; }
     if (hb || D > .8) return 0;  const q = Math.min(T.n - 1, Math.floor((S.s + vf * .25) / 2)), h = T.h[q], vl = v[0] * Math.cos(h) + v[2] * Math.sin(h), lp = S.lat + vl * .60, e = T.half * .50, o = lp > e ? lp - e : lp < -e ? lp + e : 0; return clamp(o * .34, -1.3, 1.3) * clamp((vf - 8) / 10, 0, 1);

@@ -61,6 +61,10 @@ Ko'rinishni burish: ekranni surish. Gamepad ham ishlaydi.
 - Yuk mashinasi va cho'l fayllari faqat kerak bo'lganda yuklanadi, boshqa trassalar sekinlashmaydi.
 - Model `tools/blender/truck.py` (salon `car.glb` dan olinadi), bo'yoq `tools/blender/truck_livery.py`, qum teksturalari `tools/desert_tex.py` (Poly Haven: gravelly_sand, dense_sand, CC0). Haqiqiy brend yoki logotip yo'q.
 
+### Yangi versiya chiqarish
+
+Har o'zgarishda `version.json` dagi `v` va `index.html` dagi `V` ni bir xil yangi qiymatga almashtir: o'yinchilarda sahifa o'zi yangilanadi.
+
 ### Cho'l marafoni (`desert/`)
 
 Alohida rejim, faqat menyudan kirilganda yuklanadi. `stage.js`: relyef, marshrut, yo'l kitobi va qum fizikasi; `world.js`: ko'rinish; `game.js`: qoidalar va HUD; `text.js`: uch tildagi matnlar.
