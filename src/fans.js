@@ -14,7 +14,7 @@ export const FAN = {
   range: { low: 120, medium: 190, high: 330 }, lod: { low: 20, medium: 30, high: 52 },    // ko'rinish masofasi va batafsil model masofasi (m)
   edge: [4, 8],                                                  // yo'l chetidan masofa (m)
   crossEvery: [30, 60], crossLead: 3.4,                          // yo'lga chiqish oralig'i (s) va mashinadan necha soniya oldinda
-  penalty: 5, slow: .70,                                         // urilganda jarima (s) va tezlik qoldig'i
+  slow: .70,                                                     // urilganda tezlik qoldig'i (vaqt jarimasi yo'q)
   gain: { corner: 18, jump: 14, overtake: 65, checkpoint: 30, checkpointFast: 55, drift: 16, finish: 80, win: 260, hit: -90, crash: -25, lost: -20 },
 };
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 100003; return h; };
@@ -119,7 +119,7 @@ export class Fans {
       if (!G.P.length) continue; for (const q of G.P) { G.x += q.x / G.P.length; G.y += q.y / G.P.length; G.z += q.z / G.P.length; } G.R = 0; for (const q of G.P) G.R = Math.max(G.R, Math.hypot(q.x - G.x, q.z - G.z)); this.groups.push(G);
     } this.total = this.groups.reduce((a, b) => a + b.P.length, 0);
   }
-  reset() { for (const G of this.groups) { G.cool = 0; for (const q of G.P) q.out = false; } this.actors = []; this.dolls = []; this.hits = 0; this.pen = 0; this.lastHit = -9; this.nextCross = 14 + Math.random() * 14; this.t = 0; this.dirty = true; this.shoutT = 0; this.limb.count = 0; this.lv = crowdLevel(this.g.q); this.dens = FAN.density[this.lv]; this.sig = ''; this.pop = []; }
+  reset() { for (const G of this.groups) { G.cool = 0; for (const q of G.P) q.out = false; } this.actors = []; this.dolls = []; this.hits = 0; this.lastHit = -9; this.nextCross = 14 + Math.random() * 14; this.t = 0; this.dirty = true; this.shoutT = 0; this.limb.count = 0; this.lv = crowdLevel(this.g.q); this.dens = FAN.density[this.lv]; this.sig = ''; this.pop = []; }
   // ---- poygachilar: ismi, rangi, muxlislari ----
   sync() {
     const g = this.g, sig = g.cars.map(c => c.slot + c.name + c.color).join('|') + settings.name + lang(); if (sig === this.sig) return; this.sig = sig; const old = new Map(this.racers.map(r => [r.slot, r])); this.racers = g.cars.map(c => { const nm = (c.me ? settings.name || c.name || myName() : c.name) || 'Lokdrift', o = old.get(c.slot), k = new THREE.Color(c.color); return { slot: c.slot, name: nm, color: c.color, lin: [k.r, k.g, k.b], me: !!c.me, bot: !c.me && !c.remote, n: o ? o.n : c.me ? stats.fanN || 800 : 620 + hash(nm) % 900, place: c.place || 0, n0: 0 }; }).slice(0, 6); for (const r of this.racers) r.n0 = r.n; this.paint(); this.dirty = true;
@@ -164,7 +164,7 @@ export class Fans {
   }
   knock(c, a, src, side) {
     const g = this.g, v = c.v, sp = v.speed, R = v.R, k = Math.min(8.5, 2.6 + sp * .10); if (src) { src.out = true; this.dirty = true; } if (this.dolls.length < 6) this.dolls.push(new Doll({ ...a, src, h: a.h || 1 }, R[0] * side * k + v.v[0] * .30, 2.4 + Math.min(3, sp * .055), R[6] * side * k + v.v[2] * .30, sp)); else if (src) setTimeout(() => { src.out = false; this.dirty = true; }, 5000);
-    this.add(c.slot, 'hit'); if (!c.me) return; for (let i = 0; i < 3; i += 1) if (i !== 1) v.v[i] *= FAN.slow; g.sound.hit(.45, 210, .22); g.shake = Math.max(g.shake, .5); navigator.vibrate?.(90); if (g.state !== 'race') return; this.hits++; if (this.t - this.lastHit < 1) return; this.lastHit = this.t; this.pen += FAN.penalty; if (g.mode !== 'net') g.clock += FAN.penalty; g.badN++; g.ui.note('fanHit', 'bad'); g.ui.noteT = 2.4;
+    this.add(c.slot, 'hit'); if (!c.me) return; for (let i = 0; i < 3; i += 1) if (i !== 1) v.v[i] *= FAN.slow; g.sound.hit(.45, 210, .22); g.shake = Math.max(g.shake, .5); navigator.vibrate?.(90); if (g.state !== 'race') return; this.hits++; if (this.t - this.lastHit < 1) return; this.lastHit = this.t; g.badN++; g.ui.note('fanHit', 'bad'); g.ui.noteT = 2.4;
   }
   // ---- muxlislar soni: quvib o'tish hamma poygachi uchun, qolgan voqealar game.js dan keladi ----
   points(dt, run) {

@@ -70,14 +70,14 @@ Har o'zgarishda `version.json` dagi `v` va `index.html` dagi `V` ni bir xil yang
 Hamma trassa va cho'l uchun bitta tizim: yo'l chetidan 4-8 m da guruhlar, burilishlarda telefon bilan oluvchilar, ismli bannerlar, yo'lga chiqadigan odam, urilganda ragdoll.
 
 - **O'yinchi uchun:** Sozlama → Tomoshabinlar: Ko'p / O'rtacha / Kam / O'chiq.
-- **Kodda:** `src/fans.js` boshidagi `FAN` obyekti: zichlik, ko'rinish masofasi, yo'ldan masofa, yo'lga chiqish oralig'i, jarima, muxlis ochkolari. Kiyim ranglari: `LOOK`. Joylar: `spots()` (cho'lda `desert/life.js` → `fanSpots()`).
+- **Kodda:** `src/fans.js` boshidagi `FAN` obyekti: zichlik, ko'rinish masofasi, yo'ldan masofa, yo'lga chiqish oralig'i, muxlis ochkolari. Kiyim ranglari: `LOOK`. Joylar: `spots()` (cho'lda `desert/life.js` → `fanSpots()`).
 - **Ovoz:** olomon shovqini va chapak (`src/audio.js`: `crowdAt`, `claps`).
 
 ### Cho'l marafoni (`desert/`)
 
 Alohida rejim, faqat menyudan kirilganda yuklanadi. `stage.js`: relyef, marshrut va qum fizikasi; `worker.js`: yer bo'laklari alohida oqimda; `world.js`: ko'rinish; `game.js`: qoidalar va HUD; `text.js`: uch tildagi matnlar.
 
-- **Tayyor (1-qadam):** baland qumtepalar bosqichi (14,4 km), o'yinchining o'z mashinasi, xarita va start-marra chizig'i, sariq ustunli nuqtalar, o'tkazib yuborish jarimasi (+30 s), qumga botish va qazib chiqish (tugma yoki E), mashinani tiklash (+10 s).
+- **Tayyor (1-qadam):** baland qumtepalar bosqichi (14,4 km), o'yinchining o'z mashinasi, xarita va start-marra chizig'i, sariq ustunli nuqtalar, qumga botish va qazib chiqish (tugma yoki E), mashinani tiklash.
 - **Jonli yo'l (`life.js`):** dyunalar → qizil kanyon → qum bo'roni → quyosh botishi; 5 raqib yo'l bo'ylab taqsimlangan, muxlislar, vertolyot va uning jonli kamerasi (ekran tepasidagi oyna).
 - **Keyin:** shikast, zaxira g'ildirak; marafon, lager, podium; onlayn, takrorlash va dron kamerasi.
 

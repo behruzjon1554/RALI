@@ -1,6 +1,5 @@
 body.desert #hWrong{display:none}
 #dBox{position:absolute;left:34%;right:25%;top:2.25em;display:grid;justify-items:center;gap:.25em;text-align:center}#dBox p{margin:0}
-#dPen{font-size:.86em;font-weight:700;color:#ff9a86}#dPen:empty{display:none}
 #dHow{background:rgba(14,19,22,.72);border-radius:.5em;padding:.45em .8em;font-size:.82em;text-shadow:none;max-width:34em}#dHow b{color:var(--route)}#dHow[hidden],#dDig[hidden]{display:none}
 body.desert #hNote{top:29%;font-size:clamp(15px,4.2vmin,34px)}
 #dDig{position:absolute;left:50%;top:48%;transform:translateX(-50%);overflow:hidden;background:var(--red);color:#fff;font-weight:900;font-size:1.5em;padding:.6em 1.4em;border-radius:.5em;min-width:9em}#dDig i{position:absolute;inset:0;background:#138a43;transform:scaleX(0);transform-origin:left}#dDig span{position:relative}

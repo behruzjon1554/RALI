@@ -1,4 +1,4 @@
-// Cho'l marafoni rejimi: umumiy o'yin yadrosi (Game) ustiga yo'lsiz navigatsiya, jarima va qumga botish
+// Cho'l marafoni rejimi: umumiy o'yin yadrosi (Game) ustiga yo'lsiz navigatsiya va qumga botish
 import * as THREE from 'three';
 import { Game } from '../src/game.js';
 import { ensureAssets } from '../src/assets.js';
@@ -13,7 +13,7 @@ import { Life } from './life.js';
 import { COLORS } from '../src/car.js';
 import { x, inM, num, cyr } from './text.js';
 const $ = id => document.getElementById(id), DT = 1 / 120, cl = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), DEG = 180 / Math.PI;
-export const HIT = 95, SEE = 300, PEN = { miss: 30, reset: 10 }, DIG = 4;
+export const HIT = 95, SEE = 300, DIG = 4;
 const cache = {};
 // cho'lga yaraydigan mashinalar: o'yinchi shulardan birini tanlagan bo'lsa o'zinikida, aks holda Prototipda yuradi
 const DUNE = ['raid', 'trophy', 'truck', 'buggy', 'ssv', 'jeep'], veh = () => DUNE.includes(settings.vehicle) ? settings.vehicle : 'raid';
@@ -27,14 +27,13 @@ export class DesertGame extends Game {
   }
   start() {
     this.showVeh = veh(); super.start('solo'); this.showVeh = null; this.mode = 'desert'; const v = this.me.v, T = this.track; v.assist = false; v.C = tune(v.C, T); v.bog = v.free = 0; dug(v, T); v.free = 0;
-    this.world.me = v; this.wi = 0; this.s = 0; this.pen = 0; this.missed = 0; this.digs = 0; this.digT = 0; this.odo = 0; this.lostT = 0; this.lostCd = 0; this.lost = false; this.said3 = -1; this.saidD = new Set(); this.howT = 9; this.hf = 0; this.upT = 0;
+    this.world.me = v; this.wi = 0; this.s = 0; this.missed = 0; this.digs = 0; this.digT = 0; this.odo = 0; this.lostT = 0; this.lostCd = 0; this.lost = false; this.said3 = -1; this.saidD = new Set(); this.howT = 9; this.hf = 0; this.upT = 0;
     // 5 raqib: oldinda ketadi, birma-bir quvib o'tiladi
     ['Botir', 'Sardor', 'Lola', 'Jasur', 'Aziz'].forEach((name, i) => { const kind = i % 2 ? 'buggy' : 'raid', c = this.addCar({ slot: i + 1, color: COLORS[[1, 5, 2, 4, 6][i]], name, kind, bot: true }); c.rival = true; c.lane = [-26, 18, -8, 30, 4][i]; c.meet = [1100, 3900, 6900, 9900, 13000][i]; c.v.C = { ...tune(c.v.C, T), vmax: 246 }; c.top = 68.4; c.v.player = true; c.v.assist = false; c.ai = { update: dt => { this.life.rival(c, dt); return false; } }; }); this.life.grid();
   }
   speak(txt, urgent = true) { const vo = this.sound.voice?.(); this.sound.say(vo && vo[1] === 'cyr' ? cyr(txt) : txt, urgent); this.talk(1.6); }
-  penalty(sec, why) { this.pen += sec; this.clock += sec; this.ui.note(`${why}  +0:${String(sec).padStart(2, '0')}`, 'bad'); this.ui.noteT = 3; }
   // yo'lga emas, turgan joyida oyoqqa turg'azadi
-  reset(c = this.me) { if (!c?.me || this.state === 'done') return; const v = c.v, T = this.track, h = Math.atan2(-v.R[2], v.R[8]); v.place(v.p[0], 0, v.p[2], h); v.p[1] = T.ground(v.p[0], v.p[2]) + .15; dug(v, T); this.digT = 0; this.snapPrev(c); this.cut = true; this.upT = 0; if (this.state === 'race') this.penalty(PEN.reset, x('reset')); }
+  reset(c = this.me) { if (!c?.me || this.state === 'done') return; const v = c.v, T = this.track, h = Math.atan2(-v.R[2], v.R[8]); v.place(v.p[0], 0, v.p[2], h); v.p[1] = T.ground(v.p[0], v.p[2]) + .15; dug(v, T); this.digT = 0; this.snapPrev(c); this.cut = true; this.upT = 0; }
   dig() { if (this.me?.v.bog >= 1 && !this.digT && this.state === 'race') { this.digT = DIG; this.digs++; } }
   step() {
     const v = this.me.v; if (this.pilot) this.drive(v); super.step(); if (this.state !== 'race') return; settle(v, this.track, DT); sand(v, this.track, DT, this.digT ? 0 : v.throttle); this.life.rivalStep(DT);
@@ -47,7 +46,7 @@ export class DesertGame extends Game {
     if (this.state !== 'race' || this.paused) { if (v.impact) v.impact = 0; return; }
     const w = T.wps[this.wi], dx = w.x - v.p[0], dz = w.z - v.p[2], D = this.D = Math.hypot(dx, dz), br = this.br = Math.atan2(dx, -dz); this.odo += v.speed * dt; this.howT -= dt;
     stats.vmax = Math.max(stats.vmax, v.vf * 3.6); stats.dv = Math.max(stats.dv || 0, v.vf * 3.6); if (v.air > 0) this.airT = Math.max(this.airT, v.air); else if (this.airT) { if (this.airT > .22) { this.fans.ev('jump', Math.min(3, .5 + this.airT)); stats.jumps++; stats.air = Math.max(stats.air, this.airT); } this.airT = 0; } this.chkT += dt; if (this.chkT > .7) { this.chkT = 0; this.newMissions(); }
-    // ---- nuqta: yaqinida o'tsa hisob, yonidan o'tib ketsa jarima ----
+    // ---- nuqta: yaqinida o'tsa hisob, yonidan o'tib ketsa "o'tib ketdi" yozuvi ----
     this.world.marker(w, 1, D); if (D < HIT) { this.passed(w, true); } else if (al > L.len + 150 && !w.fin) this.passed(w, false);
     if (this.state !== 'race') return; this.call(v);
     // ---- adashish: nuqtadan uzoqlashyaptimi ----
@@ -62,14 +61,14 @@ export class DesertGame extends Game {
     if (Math.abs(this.off) > 130) return; for (const n of T.notes) if (n.kind === 'dune' && n.g > 1 && !this.saidD.has(n)) { const q = n.s - this.s; if (q > 20 && q < Math.max(90, v.speed * 3.2)) { this.saidD.add(n); this.ui.note(x(n.g > 2 ? 'd3' : 'd2'), 'warn', 'J'); this.speak(x(n.g > 2 ? 'd3' : 'd2')); } }
   }
   passed(w, ok) {
-    if (ok) { this.sound.tone(880, .12, .15); setTimeout(() => this.sound.tone(1320, .18, .15), 90); this.splits.push(this.clock); const b = this.best?.sp?.[w.i]; this.ui.split(w.i + 1, this.clock, b != null ? this.clock - b : null); this.fans.ev(b == null || this.clock < b ? 'checkpointFast' : 'checkpoint'); } else { this.missed++; this.splits.push(this.clock); this.penalty(PEN.miss, x('miss')); this.speak(x('miss')); }
+    if (ok) { this.sound.tone(880, .12, .15); setTimeout(() => this.sound.tone(1320, .18, .15), 90); this.splits.push(this.clock); const b = this.best?.sp?.[w.i]; this.ui.split(w.i + 1, this.clock, b != null ? this.clock - b : null); this.fans.ev(b == null || this.clock < b ? 'checkpointFast' : 'checkpoint'); } else { this.missed++; this.splits.push(this.clock); this.ui.note(x('miss'), 'bad'); this.speak(x('miss')); }
     if (w.fin) return this.finished(); this.wi++; this.lostT = 0; this.lostCd = 3; const n = this.track.wps[this.wi]; if (ok) { this.ui.note(`${x('cp')} ${w.i + 1}/${this.track.wps.length - 0}`, 'good', w.dir + w.g); this.ui.noteT = 2.2; } this.world.marker(n, 1, 900);
   }
   finished() {
-    this.state = 'done'; this.doneT = 0; const T = this.track, me = this.me; me.fin = this.clock; const old = this.best?.t; this.rank = times.add(this.trackId, { t: me.fin, sp: this.splits, n: settings.name || t('you'), d: Date.now() }); this.record = old == null || me.fin < old; for (const k of [this.trackId, 'desert']) stats.fins[k] = (stats.fins[k] || 0) + 1; if (!this.badN && !this.pen) stats.clean++; me.place = 1 + this.cars.filter(c => c.rival && c.fin != null && c.fin < me.fin).length; if (me.place === 1) stats.wins++; this.coinsGot = raceCoins({ first: me.place === 1, record: this.record, clean: !this.pen, rivals: true }); this.fans.finish(); this.newMissions(); saveP(); this.speak(t('n_fin')); this.ui.note('n_fin', 'good'); this.input.layout(false); const g = this; setTimeout(() => { if (g.state === 'done' && g.app.desert === g) g.results(); }, 1600);
+    this.state = 'done'; this.doneT = 0; const T = this.track, me = this.me; me.fin = this.clock; const old = this.best?.t; this.rank = times.add(this.trackId, { t: me.fin, sp: this.splits, n: settings.name || t('you'), d: Date.now() }); this.record = old == null || me.fin < old; for (const k of [this.trackId, 'desert']) stats.fins[k] = (stats.fins[k] || 0) + 1; if (!this.badN && !this.missed) stats.clean++; me.place = 1 + this.cars.filter(c => c.rival && c.fin != null && c.fin < me.fin).length; if (me.place === 1) stats.wins++; this.coinsGot = raceCoins({ first: me.place === 1, record: this.record, clean: !this.missed, rivals: true }); this.fans.finish(); this.newMissions(); saveP(); this.speak(t('n_fin')); this.ui.note('n_fin', 'good'); this.input.layout(false); const g = this; setTimeout(() => { if (g.state === 'done' && g.app.desert === g) g.results(); }, 1600);
   }
   results() {
-    const U = this.ui, me = this.me, n = this.track.wps.length, bd = times.get(this.trackId), row = (a, b) => `<li><b>${a}</b><span>${b}</span></li>`; U.page('mid res', `<h2>${me.place}. ${t('pos')}</h2><div class="big">${fmt(me.fin)}</div>${this.record ? `<p class="rec">${x('first')}</p>` : `<p class="mt">${x('best')} ${fmt(bd[0]?.t)}</p>`}<p class="cg">${U.cn(this.coinsGot, 1)}</p><ul class="dr">${row(x('time'), fmt(me.fin - this.pen))}${row(x('pen'), '+' + fmt(this.pen))}${row(x('wps'), `${n - this.missed} / ${n}`)}${row(x('digs'), this.digs)}${row(t('fanHits'), this.fans.hits)}${row(t('fansN'), `${this.fans.num()} (${this.fans.gained >= 0 ? '+' : ''}${this.fans.gained})`)}</ul><div class="rowb"><button class="go" data-a="re">${x('again')}</button><button class="ln" data-a="menu">${x('menu')}</button></div>`, { re: () => this.app.playDesert(), menu: () => { this.app.idle(); U.menu(); } });
+    const U = this.ui, me = this.me, n = this.track.wps.length, bd = times.get(this.trackId), row = (a, b) => `<li><b>${a}</b><span>${b}</span></li>`; U.page('mid res', `<h2>${me.place}. ${t('pos')}</h2><div class="big">${fmt(me.fin)}</div>${this.record ? `<p class="rec">${x('first')}</p>` : `<p class="mt">${x('best')} ${fmt(bd[0]?.t)}</p>`}<p class="cg">${U.cn(this.coinsGot, 1)}</p><ul class="dr">${row(x('wps'), `${n - this.missed} / ${n}`)}${row(x('digs'), this.digs)}${row(t('fanHits'), this.fans.hits)}${row(t('fansN'), `${this.fans.num()} (${this.fans.gained >= 0 ? '+' : ''}${this.fans.gained})`)}</ul><div class="rowb"><button class="go" data-a="re">${x('again')}</button><button class="ln" data-a="menu">${x('menu')}</button></div>`, { re: () => this.app.playDesert(), menu: () => { this.app.idle(); U.menu(); } });
   }
   // ---- ko'rinish: qalin qum buluti ----
   render(dt) { super.render(dt); if (!this.life || !this.world || !this.me || this.state === 'idle' || this.paused || this.state === 'done' && this.time - (this.doneT ||= this.time) > 1.4) return; const e = $('dCam'); if (e?.offsetWidth) this.life.camera(view.rect(e), this.vw, this.vh); }
@@ -81,15 +80,15 @@ export class DesertGame extends Game {
     super.placeCam(dt, snap); if (this.menuCam || settings.cam < 2 || !this.me) return; const C = this.cam, r = this.me.view.root.position, P = C.position, T = this.track; let up = 0; for (let i = 0; i <= 9; i++) { const t = i / 11, y = T.ground(P.x + (r.x - P.x) * t, P.z + (r.z - P.z) * t) + .9 - (P.y + (r.y + .7 - P.y) * t); if (y > 0) up = Math.max(up, y / (1 - t)); }
     up = Math.min(up, 14); const o = this.camUp || 0; this.camUp = up > o ? Math.min(up, o + Math.max(dt * 60, (up - o) * .75)) : o + (up - o) * Math.min(1, dt * 2.2); if (snap || this.cut) this.camUp = up; if (this.camUp < .02) return; P.y += this.camUp; const f = this.tmp.set(r.x - P.x, 0, r.z - P.z).normalize(); C.lookAt(r.x + f.x * 2.2, r.y + this.me.view.S.chase[2], r.z + f.z * 2.2); C.updateMatrixWorld();
   }
-  // ---- HUD: xarita va start-marra chizig'i umumiy (ui.js), bu yerda faqat qazish tugmasi, jarima va yo'riqnoma ----
+  // ---- HUD: xarita va start-marra chizig'i umumiy (ui.js), bu yerda faqat qazish tugmasi va yo'riqnoma ----
   hud() {
     if ((this.hf = (this.hf || 0) + 1) % 3) return; const v = this.me.v, bog = v.bog >= 1 && this.state === 'race', d = $('dDig'); if (d.hidden === bog) d.hidden = !bog; if (bog) { d.firstElementChild.style.transform = `scaleX(${this.digT ? 1 - this.digT / DIG : 0})`; const s = x(this.digT ? 'digging' : 'dig'); if (d.lastElementChild.textContent !== s) d.lastElementChild.textContent = s; }
-    const h = $('dHow'), on = this.howT > 0; if (h.hidden === on) h.hidden = !on; const pn = $('dPen'), ps = this.pen ? `${x('pen')} +${fmt(this.pen).slice(0, -3)}` : ''; if (pn.textContent !== ps) pn.textContent = ps;
+    const h = $('dHow'), on = this.howT > 0; if (h.hidden === on) h.hidden = !on;
   }
   close() { document.body.classList.remove('desert'); for (const id of ['dBox', 'dDig']) $(id)?.remove(); removeEventListener('keydown', this.key); this.fans?.dispose(); this.fans = null; this.clearCars(); this.world?.dispose(); this.world = null; this.track = null; }
 }
 function dom(g) {
-  if (!$('dCss')) { const l = document.createElement('link'); l.id = 'dCss'; l.rel = 'stylesheet'; l.href = new URL('./desert.css', import.meta.url).href; document.head.appendChild(l); } if ($('dBox')) return; const b = document.createElement('div'); b.id = 'dBox'; b.innerHTML = `<div id="dCam"><b>LIVE</b></div><p id="dPen"></p><p id="dHow"><b>${x('stage')}</b> ${x('how')}</p>`; $('hud').appendChild(b); const d = document.createElement('button'); d.id = 'dDig'; d.hidden = true; d.innerHTML = '<i></i><span></span>'; const f = e => { e.preventDefault(); e.stopPropagation(); g.dig(); }; d.addEventListener('touchstart', f, { passive: false }); d.addEventListener('click', f); $('hud').appendChild(d); addEventListener('keydown', g.key = e => { if (e.code === 'KeyE') g.dig(); });
+  if (!$('dCss')) { const l = document.createElement('link'); l.id = 'dCss'; l.rel = 'stylesheet'; l.href = new URL('./desert.css', import.meta.url).href; document.head.appendChild(l); } if ($('dBox')) return; const b = document.createElement('div'); b.id = 'dBox'; b.innerHTML = `<div id="dCam"><b>LIVE</b></div><p id="dHow"><b>${x('stage')}</b> ${x('how')}</p>`; $('hud').appendChild(b); const d = document.createElement('button'); d.id = 'dDig'; d.hidden = true; d.innerHTML = '<i></i><span></span>'; const f = e => { e.preventDefault(); e.stopPropagation(); g.dig(); }; d.addEventListener('touchstart', f, { passive: false }); d.addEventListener('click', f); $('hud').appendChild(d); addEventListener('keydown', g.key = e => { if (e.code === 'KeyE') g.dig(); });
 }
 export async function enter(app) {
   let g = app.desert; if (!g) { const base = app.game; g = app.desert = new DesertGame(base); g.app = app; base.clearCars(); base.world?.dispose(); base.world = null; app.game = g; app.resize(); dom(g); await g.load('dunes', p => app.progress(.05 + p * .9, 'building')); }

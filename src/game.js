@@ -48,8 +48,8 @@ export class Game {
   // ---- asosiy qadam ----
   update(dt) {
     this.time += dt; U.time.value = this.time; const T = this.track, me = this.me; if (!T || !me) return; const inp = this.input; inp.update(dt, me.v.speed);
-    if (this.state === 'count') { if (this.mode === 'net') this.clock = (this.room.now - this.startAt) / 1000 + (this.fans?.pen || 0); else if (!this.paused) this.clock += dt; const n = Math.ceil(-this.clock); if (n < this.beeped && n >= 0) { this.beeped = n; if (n > 0 && n <= 3) { this.ui.count(n); this.sound.tone(520, .18, .22); } else if (n === 0) { this.ui.count(0); this.sound.tone(1040, .5, .25); this.sound.say('go', true); this.state = 'race'; } } if (this.clock >= 0 && this.state === 'count') this.state = 'race'; }
-    else if (this.state === 'race' || this.state === 'done') { if (this.mode === 'net') this.clock = (this.room.now - this.startAt) / 1000 + (this.fans?.pen || 0); else if (!this.paused) this.clock += dt; }
+    if (this.state === 'count') { if (this.mode === 'net') this.clock = (this.room.now - this.startAt) / 1000; else if (!this.paused) this.clock += dt; const n = Math.ceil(-this.clock); if (n < this.beeped && n >= 0) { this.beeped = n; if (n > 0 && n <= 3) { this.ui.count(n); this.sound.tone(520, .18, .22); } else if (n === 0) { this.ui.count(0); this.sound.tone(1040, .5, .25); this.sound.say('go', true); this.state = 'race'; } } if (this.clock >= 0 && this.state === 'count') this.state = 'race'; }
+    else if (this.state === 'race' || this.state === 'done') { if (this.mode === 'net') this.clock = (this.room.now - this.startAt) / 1000; else if (!this.paused) this.clock += dt; }
     if (this.paused && this.mode !== 'net') { this.view(dt * 0); return; }
     this.acc = Math.min(this.acc + dt, .12); while (this.acc >= DT) { this.acc -= DT; this.step(); }
     if (this.mode === 'net') this.netTick(dt); this.logic(dt); this.view(dt);

@@ -14,7 +14,7 @@
 <script>
 // Yangi versiya chiqsa sahifa o'zi yangilanadi (poyga yoki onlayn xona paytida emas). V = version.json bilan bir xil
 (function () {
-  var V = '2026-12-27.9', sw = navigator.serviceWorker && /^https/.test(location.protocol) ? navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).catch(function () { }) : Promise.resolve(); window.ralliV = V;
+  var V = '2026-12-27.10', sw = navigator.serviceWorker && /^https/.test(location.protocol) ? navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).catch(function () { }) : Promise.resolve(); window.ralliV = V;
   function busy() { var a = window.ralli && ralli.app; return a && (a.playing || (a.ui && a.ui.room)); }
   function check() { if (document.hidden || busy()) return; fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { var k = 'ralli.upd.' + j.v; if (!j.v || j.v === V || busy() || +sessionStorage.getItem(k) > 2) return; sessionStorage.setItem(k, +sessionStorage.getItem(k) + 1); Promise.race([sw, new Promise(function (r) { setTimeout(r, 2500); })]).then(function () { if (!busy()) location.reload(); }); }).catch(function () { }); }
   check(); setInterval(check, 60000); document.addEventListener('visibilitychange', check); addEventListener('pageshow', check);
