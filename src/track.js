@@ -41,7 +41,7 @@ export const TRACKS = {
   },
   // yo'lsiz hudud: tekislanmagan yer, ketma-ket do'ngliklar (whoops), toshlar, suv kechuvlari, keng erkin hudud
   offroad: {
-    id: 'offroad', half: 5.2, seed: 71, heading: 0, treeDensity: .42, sunAz: 2.0, grip: .95, rough: 1, free: 50, smoothY: 7, slope: .30, jumpH: 1.3,
+    id: 'offroad', half: 5.2, seed: 71, heading: 0, treeDensity: .42, sunAz: 2.0, grip: .95, rough: 1, smoothY: 7, slope: .30, jumpH: 1.3,
     segs: [S(160), R(35, 90), S(140, { whoop: 120 }), L(70, 45), S(90, { water: 60 }), R(95, 30), S(180, { jump: 90 }), L(40, 80), S(150, { whoop: 130 }), R(150, 22, { hp: 1 }), S(120), L(55, 55), S(110, { water: 70 }), R(60, 40), L(60, 40),
       S(200, { jump: 110 }), R(80, 35), S(130, { whoop: 110 }), L(110, 28), S(100, { water: 55 }), R(45, 70), S(160, { jump: 80 }), L(160, 20, { hp: 1 }), S(140), R(70, 50), S(220, { whoop: 180 }), L(35, 120), S(180)],
     natural: (x, z) => fbm(x / 190, z / 190, 4, 71) * 26 + fbm(x / 42, z / 42, 3, 73) * 2.8 + vnoise(x / 9, z / 9, 75) * .32,
@@ -113,10 +113,10 @@ export function buildTrack(id) {
     res.i = bi; res.s = f * DS; res.lat = lat; res.d = Math.max(Math.abs(lat), Math.sqrt(Math.max(0, best - al * al))); res.h = lerp(y[i0], y[i0 + 1], t) + lerp(bank[i0], bank[i0 + 1], t) * -lat; res.idw = sh / sw; return res;
   }
   // Yer balandligi. d - yo'l markazigacha masofa
-  const rn = T.seed;
+  const rn = T.seed; let T0 = {};
   function ground(px, pz, out) {
     const q = nearest(px, pz); let nat = T.natural(px, pz), hh;
-    if (q.i < 0) hh = nat + (out && out.far !== undefined ? T.edge(out.far, px, pz) : 0);
+    if (q.i < 0) hh = nat + (out && out.far !== undefined ? T.edge(out.far, px, pz) : 0), T0.outer && !(out && out.far !== undefined) && (hh = T0.outer(px, pz));
     else {
       const d = q.d, near = q.h, e = smooth(half + 2, half + 9, d), base = lerp(near, q.idw, e);
       const ditch = -.30 * smooth(half + .5, half + 1.7, d) * (1 - smooth(half + 2.2, half + 4, d));
@@ -146,5 +146,5 @@ export function buildTrack(id) {
   const v = new Float64Array(n); for (let i = 0; i < n; i++) v[i] = Math.min(50, Math.sqrt(7.5 / Math.max(1e-4, Math.abs(k[i])))); for (const j of jumps) for (let i = Math.floor((j - 16) / DS); i < j / DS; i++) v[i] = Math.min(v[i], 27);
   for (let i = n - 2; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * 4.6 * DS));
   const at = (s, lat = 0, o = {}) => { const f = Math.max(0, Math.min(n - 1.001, s / DS)), i = Math.floor(f), t = f - i, hd = lerp(h[i], h[i + 1], t); o.x = lerp(x[i], x[i + 1], t) + Math.cos(hd) * lat; o.z = lerp(z[i], z[i + 1], t) + Math.sin(hd) * lat; o.h = hd; o.k = k[i]; o.i = i; o.y = ground(o.x, o.z); return o; };
-  return { id, T, half, n, total, x, y, z, h, k, bank, v, jumps, waters, notes, start, finish, checks, nearest, ground, surface, at, bounds: { minx, maxx, minz, maxz }, REACH };
+  return T0 = { id, T, half, n, total, x, y, z, h, k, bank, v, jumps, waters, notes, start, finish, checks, nearest, ground, surface, at, bounds: { minx, maxx, minz, maxz }, REACH };
 }
