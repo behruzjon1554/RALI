@@ -68,11 +68,12 @@ const DPOOL = [
   { k: 'forest', need: 1, coins: 90, val: b => (st.fins.forest || 0) - (b.f?.forest || 0), uz: "O'rmon yo'lida marraga yet", ru: 'Финиш на лесной дороге', en: 'Finish the forest road' },
   { k: 'mountain', need: 1, coins: 110, val: b => (st.fins.mountain || 0) - (b.f?.mountain || 0), uz: "Tog' yo'lida marraga yet", ru: 'Финиш на горной дороге', en: 'Finish the mountain road' },
   { k: 'rain', need: 1, coins: 90, val: b => (st.fins.rain || 0) - (b.f?.rain || 0), uz: "Yomg'irli yo'lda marraga yet", ru: 'Финиш на дождевой трассе', en: 'Finish the rain road' },
+  { k: 'desert', need: 1, coins: 110, val: b => (st.fins.desert || 0) - (b.f?.desert || 0), uz: "Cho'l yo'lida marraga yet", ru: 'Финиш в пустыне', en: 'Finish the desert road' },
   { k: 'slide', need: 3, u: 's', coins: 90, val: () => st.db || 0, uz: 'Bitta driftni 3 soniya ushla', ru: 'Удержать занос 3 секунды', en: 'Hold one drift for 3 seconds' },
 ];
 export const DAY_ALL = 150; // uchalasi bajarilsa qo'shimcha sovg'a
 const snap = () => ({ drift: st.drift, jumps: st.jumps, races: st.races, wins: st.wins, clean: st.clean, f: { ...st.fins } });
-function roll() { const d = today(); if (st.day?.d === d) return st.day; let h = 0; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; const ks = DPOOL.map(m => m.k), pick = []; while (pick.length < 3) { h = (h * 1103515245 + 12345) >>> 0; const k = ks[(h >>> 8) % ks.length]; if (!pick.includes(k) && !(pick.some(x => ['forest', 'mountain', 'rain'].includes(x)) && ['forest', 'mountain', 'rain'].includes(k))) pick.push(k); } st.dv = 0; st.db = 0; st.day = { d, b: snap(), ks: pick, got: {}, all: 0, x2: 0 }; saveP(); return st.day; }
+function roll() { const d = today(); if (st.day?.d === d) return st.day; let h = 0; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; const ks = DPOOL.map(m => m.k), pick = []; while (pick.length < 3) { h = (h * 1103515245 + 12345) >>> 0; const k = ks[(h >>> 8) % ks.length]; if (!pick.includes(k) && !(pick.some(x => TRACK_IDS.includes(x)) && TRACK_IDS.includes(k))) pick.push(k); } st.dv = 0; st.db = 0; st.day = { d, b: snap(), ks: pick, got: {}, all: 0, x2: 0 }; saveP(); return st.day; }
 export const daily = () => { const D = roll(); return D.ks.map(k => { const m = DPOOL.find(x => x.k === k), v = Math.max(0, m.val(D.b)); return { ...m, v, p: Math.min(1, v / m.need), done: !!D.got[k], txt: m[lang()] }; }); };
 export const x2 = () => roll().x2 === 1, coins = () => st.coins;
 const earn = n => { n = Math.round(n * (x2() ? 2 : 1)); st.coins += n; return n; };

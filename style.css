@@ -93,3 +93,7 @@ em.x2,.coin em,.cg em,.strk em{font-style:normal;font-weight:900;background:var(
 #hUnl .cn{font-size:1.8em}
 .two{gap:.4em}.two .rb{flex-direction:column;justify-content:center;gap:.15em;padding:.4em .15em .35em;text-align:center}.two .rb b{font-size:.8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:100%}.two .rb>span:last-child{max-width:100%}.two .tl{width:1.9em;height:1.9em}
 .two .rb b{font-size:.74em;letter-spacing:-.01em}.two .rb{padding-left:.05em;padding-right:.05em}
+.vh{display:grid;grid-template-columns:1fr 1fr;gap:.45em}.vb{display:grid;gap:.15em;text-align:left;background:var(--ink2);border-radius:.5em;padding:.5em .7em;box-shadow:inset 0 0 0 1px var(--line)}.vb small{color:var(--dim);font-size:.78em}.vb[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--route)}
+.cols3{grid-template-columns:repeat(4,minmax(0,1fr));gap:.6em}
+.tracks{grid-template-columns:repeat(4,1fr)}
+.tk.desert canvas{background:#4a3520}.rk.desert{border-color:#d9934f}

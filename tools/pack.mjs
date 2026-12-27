@@ -7,8 +7,8 @@ const [,, RAW, OUT] = process.argv;
 await MeshoptEncoder.ready; await MeshoptDecoder.ready; await MeshoptSimplifier.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const KEEP = new Set(['paint','glass','glass_front','lamp_glass','lamp_front','lamp_rear','mirror','banner','gauge_face','screen']);
-async function car(lod) { // 0 - to'liq, 2 - telefon uchun yengil, 1 - uzoqdagi raqib
-  const d = await io.read(`${RAW}/car.glb`); const root = d.getRoot(); const buf = root.listBuffers()[0];
+async function car(lod, name = 'car') { // 0 - to'liq, 2 - telefon uchun yengil, 1 - uzoqdagi raqib
+  const d = await io.read(`${RAW}/${name}.glb`); const root = d.getRoot(); const buf = root.listBuffers()[0];
   const matte = d.createMaterial('matte').setRoughnessFactor(1).setMetallicFactor(1);
   if (lod === 1) for (const n of root.listNodes()) if (['gauge_speed','gauge_rpm','needle_speed','needle_rpm','tablet_screen','column','arm_upper','arm_fore','hand','mirror_in','lamp_glass','tablet'].includes(n.getName())) n.dispose();
   for (const mesh of root.listMeshes()) {
@@ -31,9 +31,11 @@ async function car(lod) { // 0 - to'liq, 2 - telefon uchun yengil, 1 - uzoqdagi 
   else await d.transform(simplify({ simplifier: MeshoptSimplifier, ratio: 0.6, error: 0.0006 }));
   await d.transform(dedup(), prune({ keepAttributes: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 14, quantizeColor: 12 }));
   let t=0,pr=0; for (const m of root.listMeshes()) for (const p of m.listPrimitives()) { t+=p.getIndices().getCount()/3; pr++; }
-  await io.write(`${OUT}/car${['','_lod','_m'][lod]}.glb`, d); console.log('car', lod?'LOD':'', 'tri', t, 'prims', pr);
+  await io.write(`${OUT}/${name}${['','_lod','_m'][lod]}.glb`, d); console.log(name, lod?'LOD':'', 'tri', t, 'prims', pr);
 }
 async function veg() {
   const d = await io.read(`${RAW}/veg.glb`); await d.transform(dedup(), prune({keepAttributes:true}), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14, quantizeTexcoord: 14, quantizeNormal: 8 })); await io.write(`${OUT}/veg.glb`, d);
 }
-await car(0); await car(1); await car(2); await veg();
+const only = process.argv[4];
+if (only === 'truck') { for (const l of [0, 1, 2]) await car(l, 'truck'); }
+else { await car(0); await car(1); await car(2); await veg(); }

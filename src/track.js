@@ -39,7 +39,17 @@ export const TRACKS = {
     natural: (x, z) => fbm(x / 240, z / 240, 4, 37) * 22 + fbm(x / 48, z / 48, 3, 71) * 1.8,
     edge: (d, x, z) => smooth(70, 260, d) * (20 + 24 * fbm(x / 170, z / 170, 3, 83)),
   },
+  // cho'l: keng yo'l, qum tepalar (shamolga qarshi yotiq, orqasi tik), uzun to'g'rilar va katta sakrashlar
+  desert: {
+    id: 'desert', half: 6.2, seed: 53, heading: 0, treeDensity: 0, sunAz: .55, weather: 'dry', grip: .93, sand: 1, jumpH: 2.1, slope: .26,
+    segs: [S(220), R(30, 160), S(180, { jump: 95 }), L(45, 90), S(150), R(70, 55), S(240, { jump: 125 }), L(25, 200), S(160), R(110, 32), S(140), L(60, 70), S(270, { jump: 135 }), R(40, 120), S(120), L(150, 24, { hp: 1 }), S(210, { jump: 105 }), R(55, 80), L(35, 110), S(240),
+      R(80, 45), S(190, { jump: 95 }), L(70, 60), S(140), R(45, 100), S(310, { jump: 155 }), L(95, 38), S(160), R(30, 150), S(230, { jump: 115 }), L(60, 65), R(60, 65), S(200), L(28, 180), S(260)],
+    natural: (x, z) => dune(x, z, 53) * 15 + fbm(x / 420, z / 420, 3, 57) * 18,
+    edge: (d, x, z) => smooth(60, 240, d) * (14 + 22 * dune(x * .6, z * .6, 61)),
+  },
 };
+// qum tepasi: shamol yo'nalishiga ko'ndalang, yotiq tomoni uzun, orqa tomoni tik; fbm bilan egiladi
+function dune(x, z, s) { const u = (x * .80 + z * .60) / 95 + fbm(x / 330, z / 330, 3, s) * 2.2, p = u - Math.floor(u), h = p < .78 ? smooth(0, .78, p) : 1 - smooth(.78, 1, p), a = .55 + .45 * fbm(x / 260, z / 260, 2, s + 5); return h * a * a; }
 export const TRACK_IDS = Object.keys(TRACKS);
 
 export const DS = 2;
@@ -60,9 +70,9 @@ export function buildTrack(id) {
   const y = gauss(raw, 11);
   for (let i = 0; i < n; i++) { const e = Math.min(smooth(0, 60, i * DS - 20), smooth(0, 60, total - i * DS - 10)); y[i] = lerp(gaussFlat(y, i, n), y[i], e); }
   function gaussFlat(a, i) { return i * DS < 90 ? a[10] : a[n - 12]; }
-  { const g = .20 * DS, a = Float64Array.from(y), b = Float64Array.from(y); for (let i = 1; i < n; i++) a[i] = Math.max(a[i - 1] - g, Math.min(a[i - 1] + g, a[i])); for (let i = n - 2; i >= 0; i--) b[i] = Math.max(b[i + 1] - g, Math.min(b[i + 1] + g, b[i])); for (let i = 0; i < n; i++) y[i] = (a[i] + b[i]) / 2; }   // nishablik chegarasi
+  { const g = (T.slope || .20) * DS, a = Float64Array.from(y), b = Float64Array.from(y); for (let i = 1; i < n; i++) a[i] = Math.max(a[i - 1] - g, Math.min(a[i - 1] + g, a[i])); for (let i = n - 2; i >= 0; i--) b[i] = Math.max(b[i + 1] - g, Math.min(b[i + 1] + g, b[i])); for (let i = 0; i < n; i++) y[i] = (a[i] + b[i]) / 2; }   // nishablik chegarasi
   const y2 = gauss(y, 6); y.set(y2);
-  for (const j of jumps) for (let i = 0; i < n; i++) { const d = i * DS - j; if (d > -20 && d < 11) y[i] += d < 0 ? 1.25 * smooth(-20, 1, d) ** 1.25 : 1.25 * (1 - smooth(0, 11, d)); }
+  for (const j of jumps) for (let i = 0; i < n; i++) { const d = i * DS - j; if (d > -20 && d < 11) { const J = T.jumpH || 1.25; y[i] += d < 0 ? J * smooth(-20, 1, d) ** 1.25 : J * (1 - smooth(0, 11, d)); } }
   const bank = gauss(k0.map(v => Math.max(-.075, Math.min(.075, -v * 2.1))), 4);
 
   // 3) qidiruv panjarasi

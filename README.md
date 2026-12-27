@@ -53,6 +53,13 @@ Ko'rinishni burish: ekranni surish. Gamepad ham ishlaydi.
 - "Eng tez o'yinchi" tituli faqat istalgan trassa reytingida birinchi turgan odamda ishlaydi (kamida 2 kishi bo'lsa).
 - Reyting Firebase'siz telefonda saqlanadi va onlayn xonada do'stlar bilan almashiladi. Firebase ulansa, butun dunyo bo'yicha bo'ladi.
 
+### Cho'l trassasi va ralli yuk mashinasi
+
+- **Cho'l yo'li** (4,6 km): keng yo'l, shamol yasagan qum tepalar, uzun to'g'rilar, katta sakrashlar, kuchli to'q sariq chang. Qum mashinani sekinlashtiradi (yuqori tezlik ~167 km/soat).
+- **Ralli yuk mashinasi** (Garaj → Transport): og'ir, uzun osmali, katta g'ildirakli. Qumda kam botadi, shuning uchun cho'lda ancha tez (~180 km/soat), lekin burilishda mashinadan og'irroq. Kabina ichida o'sha haydovchi, shturman va planshet, baland o'rindiq. Onlaynda do'stlar ham ko'radi.
+- Yuk mashinasi va cho'l fayllari faqat kerak bo'lganda yuklanadi, boshqa trassalar sekinlashmaydi.
+- Model `tools/blender/truck.py` (salon `car.glb` dan olinadi), bo'yoq `tools/blender/truck_livery.py`, qum teksturalari `tools/desert_tex.py` (Poly Haven: gravelly_sand, dense_sand, CC0). Haqiqiy brend yoki logotip yo'q.
+
 ### Kunlik bonus, kunlik missiyalar, garaj
 
 - **Kunlik bonus:** har kuni birinchi kirishda 7 kunlik zanjirdan sovg'a: 50, 75, 100 (x2 tanga kuni), 150, 200 (yangi rang), 300, 500 (x2 va "Sodiq haydovchi" vinili). Bir kun o'tkazib yuborilsa, zanjir 1-kundan boshlanadi.
