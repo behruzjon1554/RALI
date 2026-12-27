@@ -87,6 +87,7 @@ export function claimBonus() { const b = bonusToday(); if (!b) return null; st.b
 export function checkDaily() { const D = roll(), out = []; for (const m of daily()) if (!m.done && m.v >= m.need) { D.got[m.k] = 1; st.dDone = (st.dDone || 0) + 1; out.push({ txt: m.txt, got: earn(m.coins) }); } if (!D.all && D.ks.every(k => D.got[k])) { D.all = 1; out.push({ all: 1, got: earn(DAY_ALL) }); } if (out.length) saveP(); return out; }
 // poyga uchun tanga: marra + o'rin + rekord + toza
 export function raceCoins({ first, record, clean, rivals }) { st.races++; return earn(20 + (first && rivals ? 30 : 0) + (record ? 25 : 0) + (clean ? 15 : 0)); }
+export const addCoins = n => { const g = earn(n); saveP(); return g; };
 // garaj: ranglar (car.js COLORS bilan bir xil tartib)
 export const PAINT_PRICE = [0, 300, 300, 300, 300, 300, 300, 900, 900, 1200, 1500];
 export const ownPaint = i => st.paints.includes(i);

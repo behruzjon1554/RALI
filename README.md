@@ -70,7 +70,8 @@ Har o'zgarishda `version.json` dagi `v` va `index.html` dagi `V` ni bir xil yang
 Alohida rejim, faqat menyudan kirilganda yuklanadi. `stage.js`: relyef, marshrut va qum fizikasi; `worker.js`: yer bo'laklari alohida oqimda; `world.js`: ko'rinish; `game.js`: qoidalar va HUD; `text.js`: uch tildagi matnlar.
 
 - **Tayyor (1-qadam):** baland qumtepalar bosqichi (14,4 km), o'yinchining o'z mashinasi, xarita va start-marra chizig'i, sariq ustunli nuqtalar, o'tkazib yuborish jarimasi (+30 s), qumga botish va qazib chiqish (tugma yoki E), mashinani tiklash (+10 s).
-- **Keyin:** kanyon va tekislik, Bagi va Yuk mashinasi, kun vaqti; shikast, ag'darilish, vertolyot; marafon, lager, raqiblar, podium; onlayn, takrorlash va dron kamerasi.
+- **Jonli yo'l (`life.js`):** dyunalar → qizil kanyon → qum bo'roni → quyosh botishi; 5 raqib yo'l bo'ylab taqsimlangan, tangalar, sakrash bonusi, vertolyot.
+- **Keyin:** shikast, zaxira g'ildirak; marafon, lager, podium; onlayn, takrorlash va dron kamerasi.
 
 ### Realistik mashinalar, qorli trassa, tez yurishda boshqaruv
 
