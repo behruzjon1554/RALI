@@ -46,10 +46,19 @@ def uv_paint(o):
         for li in p.loop_indices:
             u,v=f(m@me.vertices[me.loops[li].vertex_index].co); uvl.data[li].uv=(u/2048,1-v/2048)
 # ---------- kuzov ----------
-prof=C['prof']; n=len(prof); vs=[(-hw,y,z) for y,z in prof]+[(hw,y,z) for y,z in prof]
+def chaikin(P,it=2,zf=None):   # burchaklarni yumaloqlash (pastki to'g'ri chiziq saqlanadi)
+    for _ in range(it):
+        Q=[]; n=len(P)
+        for i in range(n):
+            a,b=P[i],P[(i+1)%n]
+            if a[1]<=zb+.02 and b[1]<=zb+.02: Q+= [a]; continue
+            Q+=[(a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25),(a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75)]
+        P=Q
+    return P
+prof=chaikin(C['prof'],3); n=len(prof); vs=[(-hw,y,z) for y,z in prof]+[(hw,y,z) for y,z in prof]
 fs=[list(range(n))[::-1],list(range(n,2*n))]+[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)]
 BOD=obj_from('body0',vs,fs,[paint,cabin],smooth=False); fix_normals(BOD)
-bm=bmesh.new(); bm.from_mesh(BOD.data); bmesh.ops.bevel(bm,geom=list(bm.edges),offset=.075,segments=4,affect='EDGES',profile=.55); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(BOD.data); bm.free()
+bm=bmesh.new(); bm.from_mesh(BOD.data); bm.edges.ensure_lookup_table(); ed=[e for e in bm.edges if len(e.link_faces)==2 and e.calc_face_angle(0)>math.radians(28)]; bmesh.ops.bevel(bm,geom=ed,offset=.13,segments=6,affect='EDGES',profile=.5,clamp_overlap=True); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(BOD.data); bm.free()
 zbelt=zb+(zt-zb)*.55
 def taper(x,y,z):
     t=min(1,max(0,(z-zbelt)/max(.1,zt-zbelt))); k=1-C['tt']*t*t

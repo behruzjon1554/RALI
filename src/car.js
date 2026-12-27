@@ -41,22 +41,31 @@ export class CarView {
   }
   suspension(kind, q, u) {
     suspGeo(); const S = this.S, s = S.R / .45, L = this.links = [], ax = kind === 'truck' ? 'axle' : S.R >= .38 ? 'arm' : 'strut';
-    // a, b: (i, wy) -> nuqta; k: 0 quvur, 1 amortizator, 2 shtok, 3 prujina
-    for (let i = 0; i < 4; i++) { const add = (a, b, r, k) => L.push({ a, b, r, k, wi: i }), sx = [-1, 1, -1, 1][i], sz = i < 2 ? -1 : 1, z = sz * S.hz, hub = (dy, ix = .80) => (j, wy) => ta.set(sx * S.hx * ix, wy + dy, z);
-      if (ax === 'arm' && sz > 0) { add(() => V(sx * S.hx * .40, S.R + .02 * s, z - 1.35 * s), hub(0, .80), .045 * s, 0);
-        for (const dz of [-.16, .14]) { const T = V(sx * S.hx * .64, S.R + .95 * s, z - .30 * s + dz * s); add(() => T, (j, wy) => ta.set(sx * S.hx * .78, wy + .04 * s, z + dz * s), .058 * s, 1); add((j, wy) => ta.set(sx * S.hx * .78, wy + .04 * s, z + dz * s), () => T, .022 * s, 2); if (dz < 0) add((j, wy) => ta.set(sx * S.hx * .77, wy + .14 * s, z + dz * s), () => tb.copy(T).lerp(ta, .12), .085 * s, 3); } }
-      else if (ax === 'arm') { for (const dz of [-.24, .24]) { add(() => V(sx * S.hx * .30, S.R + .16 * s, z + dz * s), hub(.11 * s, .80), .030 * s, 0); add(() => V(sx * S.hx * .26, S.R - .14 * s, z + dz * 1.15 * s), hub(-.11 * s, .82), .034 * s, 0); }
-        const T = V(sx * S.hx * .52, S.R + .58 * s, z + .10 * sz); add(() => T, hub(-.07 * s, .72), .062 * s, 1); add(hub(-.07 * s, .72), () => T, .024 * s, 2); add(hub(.02 * s, .71), () => tb.copy(T).lerp(ta, .1), .09 * s, 3); }
-      else if (ax === 'axle') { if (sx < 0) add(hub(0, .82), (j, wy) => ta.set(S.hx * .82, this.wy ? this.wy[i + 1] : wy, z), .085, 0); const T = V(sx * .62, S.R + .78, z + .30); add(() => T, (j, wy) => ta.set(sx * S.hx * .80, wy + .02, z + .24), .055, 1); add((j, wy) => ta.set(sx * S.hx * .80, wy + .02, z + .24), () => T, .022, 2); }
-      else { const T = V(sx * (S.hx - .20), S.R + .46, z); add(() => T, hub(.03, .82), .035, 1); add(hub(.03, .82), () => T, .014, 2); add(hub(.08, .81), () => tb.copy(T).lerp(ta, .35), .062, 3); add(() => V(sx * S.hx * .32, S.R - .09, z - .16 * sz), hub(-.08, .82), .02, 0); } }
-    const mat = c => simpleCarMat(u, { color: c, roughness: .5, metalness: .6 }), nt = L.filter(l => l.k < 3).length, ns = L.length - nt;
-    this.sT = new THREE.InstancedMesh(CYL, mat(0xffffff), nt); this.sS = new THREE.InstancedMesh(HEL, mat(kind === 'truck' ? 0x2a2c30 : 0xc81e12), Math.max(1, ns)); this.sS.count = ns;
-    let it = 0; for (const l of L) if (l.k < 3) this.sT.setColorAt(it++, new THREE.Color(l.k === 0 ? (ax === 'axle' ? 0x1a1c20 : 0x9aa0a6) : l.k === 1 ? 0xc9a227 : 0xd8dce0));
+    // a, b: (i, wy) -> nuqta; k: 0 richag, 1 amortizator korpusi, 2 shtok, 3 prujina, 4 rezervuar
+    for (let i = 0; i < 4; i++) { const add = (a, b, r, k) => L.push({ a, b, r, k, wi: i }), sx = [-1, 1, -1, 1][i], sz = i < 2 ? -1 : 1, z = sz * S.hz, P = (x, y, dz = 0) => (j, wy) => ta.set(sx * S.hx * x, wy + y, z + dz), F = (x, y, dz = 0) => { const v = V(sx * S.hx * x, S.R + y, z + dz); return () => v; };
+      const coil = (top, bot, r, spring) => { add(top, bot, r, 1); add(bot, top, r * .40, 2); if (spring) add(bot, (j, wy) => tb.copy(top(j, wy)).lerp(ts.copy(bot(j, wy)), .12), r * 1.55, 3); };
+      if (ax === 'arm' && sz < 0) {   // old: qo'sh A-richag, prujinali koiloveri + bypass amortizator, rezervuar
+        for (const dz of [-.26, .26]) { add(F(.26, .17 * s, dz * s), P(.80, .12 * s), .036 * s, 0); add(F(.22, -.15 * s, dz * 1.15 * s), P(.82, -.12 * s), .042 * s, 0); }
+        add(F(.24, -.05 * s, .30 * s * -sz), P(.84, 0, .22 * s * -sz), .018 * s, 0);
+        const T1 = F(.50, .80 * s, .05 * sz), T2 = F(.60, .70 * s, -.16 * s * sz); coil(T1, P(.72, -.08 * s), .068 * s, true); coil(T2, P(.76, -.06 * s, -.12 * s * sz), .052 * s, false);
+        add(F(.40, .82 * s, .05 * sz), F(.40, .50 * s, .05 * sz), .045 * s, 4); }
+      else if (ax === 'arm') {        // orqa: og'ir bo'ylama richag, 3 ta amortizator
+        add(F(.38, .02 * s, -1.40 * s), P(.80, 0), .058 * s, 0); add(F(.30, .08 * s, -.30 * s), P(.78, .05 * s, -.05 * s), .022 * s, 0);
+        for (const dz of [-.20, 0, .20]) coil(F(.64, 1.0 * s, -.30 * s + dz * s), P(.78, .05 * s, dz * s), (dz ? .056 : .066) * s, dz === 0);
+        add(F(.52, 1.02 * s, -.55 * s), F(.52, .72 * s, -.55 * s), .045 * s, 4); }
+      else if (ax === 'axle') {       // yuk mashinasi: ko'prik, ressor, 2 ta amortizator
+        if (sx < 0) add(P(.82, 0), (j, wy) => ta.set(S.hx * .82, this.wy ? this.wy[i + 1] : wy, z), .09, 0);
+        add(P(.80, .14, -.62), P(.80, .14, .62), .055, 0); add(F(.80, .62, -.62), P(.80, .14, -.62), .025, 0);
+        for (const dz of [.18, .34]) coil(F(.62, .80, dz), P(.80, .02, dz - .04), .062, false); }
+      else { coil(F(.70, .48), P(.82, .03), .042, true); add(F(.36, -.09, -.16 * sz), P(.82, -.08), .026, 0); add(F(.40, -.02, .18 * sz), P(.84, -.02, .12 * sz), .014, 0); } }
+    const mat = c => simpleCarMat(u, { color: c, roughness: .42, metalness: .65 }), nt = L.filter(l => l.k !== 3).length, ns = L.length - nt;
+    this.sT = new THREE.InstancedMesh(CYL, mat(0xffffff), nt); this.sS = new THREE.InstancedMesh(HEL, mat(kind === 'truck' ? 0x2a2c30 : 0xd21f14), Math.max(1, ns)); this.sS.count = ns;
+    let it = 0; for (const l of L) if (l.k !== 3) this.sT.setColorAt(it++, new THREE.Color([ax === 'axle' ? 0x1c1e22 : 0xa8adb2, 0xd4a52a, 0xe2e5e8, 0, 0xc89a22][l.k]));
     for (const m of [this.sT, this.sS]) { m.frustumCulled = false; m.castShadow = !q.mini; this.root.add(m); } this.M.sT = this.sT.material; this.M.sS = this.sS.material;
   }
   suspUpdate(wy) { if (!this.links) return; this.wy = wy; let it = 0, is = 0;
     for (let n = 0; n < this.links.length; n++) { const l = this.links[n], wi = l.wi, y = wy ? wy[wi] : this.S.R; const a = ts.copy(l.a(wi, y)), b = tb.copy(l.b(wi, y)); const d = b.sub(a), len = d.length(); if (len < 1e-4) continue; tq.setFromUnitVectors(UY, d.divideScalar(len));
-      const L2 = l.k === 1 ? len * .55 : l.k === 3 ? len : len; tm.compose(a, tq, ta.set(l.r, L2, l.r)); if (l.k === 3) this.sS.setMatrixAt(is++, tm); else this.sT.setMatrixAt(it++, tm); }
+      const L2 = l.k === 1 ? len * .58 : len; tm.compose(a, tq, ta.set(l.r, L2, l.r)); if (l.k === 3) this.sS.setMatrixAt(is++, tm); else this.sT.setMatrixAt(it++, tm); }
     this.sT.instanceMatrix.needsUpdate = true; this.sS.instanceMatrix.needsUpdate = true; }
   gauges(M, u) {
     const face = (max, step, lab, red) => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#0d0e11'; g.fillRect(0, 0, 256, 256); const an = v => (135 + 270 * v / max) * RAD; g.lineWidth = 14; g.strokeStyle = '#d8141a'; g.beginPath(); g.arc(128, 128, 108, an(red), an(max)); g.stroke(); for (let v = 0; v <= max; v += step / 2) { const a = an(v), big = v % step === 0, r = big ? 90 : 101; g.strokeStyle = '#f4f4f0'; g.lineWidth = big ? 5 : 2.5; g.beginPath(); g.moveTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); g.lineTo(128 + Math.cos(a) * 114, 128 + Math.sin(a) * 114); g.stroke(); if (big) { g.fillStyle = '#fff'; g.font = `700 ${max > 100 ? 21 : 29}px Rubik, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(v, 128 + Math.cos(a) * 71, 128 + Math.sin(a) * 71); } } g.fillStyle = '#ff5a36'; g.font = '700 20px Rubik, sans-serif'; g.fillText(lab, 128, 190); const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return simpleCarMat(u, { map: t, roughness: .4, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .55 }); };
