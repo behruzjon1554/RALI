@@ -10,11 +10,11 @@
 //  Bu qiymatlar maxfiy emas: himoyani database.rules.json qoidalari beradi.
 // ============================================================
 export const firebaseConfig = {
-  apiKey: '',
-  authDomain: '',
+  apiKey: 'AIzaSyCjV1VZqvHaX9OuiwVebaMq2uB6yENJlFY',
+  authDomain: 'ralli-1bda9.firebaseapp.com',
   databaseURL: '',
-  projectId: '',
-  appId: '',
+  projectId: 'ralli-1bda9',
+  appId: '1:1072341558891:web:7b987a2a26d57611abb32e',
 };
 // Profilda ko'rinadigan kirish usullari. Konsolda yoqilganlarinigina qoldiring:
 //   'phone' - SMS pullik (Blaze tarifi kerak), 'apple' - Apple Developer a'zoligi kerak ($99/yil)
