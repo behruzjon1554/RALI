@@ -1,5 +1,7 @@
 import { settings, isTouch, view } from './settings.js';
 const el = id => document.getElementById(id);
+// strelka/klaviatura: rul qancha tez to'liq buriladi (1/s), tezlikda sekinlashishi va qo'yilganda qaytishi
+export const RAMP = { on: 11, v: .010, off: 11 };
 export class Input {
   constructor() {
     this.k = {}; this.steer = 0; this.th = 0; this.br = 0; this.hb = 0; this.tilt = 0; this.tilt0 = 0; this.wheelA = 0; this.tch = { s: 0, g: 0, b: 0, h: 0 }; this.on = {}; this.look = { x: 0, y: 0, act: false };
@@ -16,7 +18,7 @@ export class Input {
   calibrate() { this.tilt0 = this.tilt; }
   update(dt, speed) {
     const k = this.k, T = this.tch, m = settings.control, S = settings.sens; let kb = (k.ArrowRight || k.KeyD ? 1 : 0) - (k.ArrowLeft || k.KeyA ? 1 : 0), dig = kb || (m === 'arrows' ? T.s : 0), tgt, rate;
-    if (m === 'tilt' && !kb) { const a = (this.tilt - this.tilt0) / .34 * S, d = Math.abs(a) < .05 ? 0 : a - Math.sign(a) * .05; tgt = Math.max(-1, Math.min(1, d)); rate = 14; } else if (m === 'wheel' && !kb) { if (!this.wheelHeld()) this.wheelA *= Math.max(0, 1 - dt * 7); tgt = Math.max(-1, Math.min(1, this.wheelA / 1.05 * S)); rate = 16; } else { tgt = dig; rate = (dig === 0 ? 11 : Math.sign(dig) !== Math.sign(this.steer) && Math.abs(this.steer) > .02 ? 18 : 11 / (1 + speed * .010)) * S; }
+    if (m === 'tilt' && !kb) { const a = (this.tilt - this.tilt0) / .34 * S, d = Math.abs(a) < .05 ? 0 : a - Math.sign(a) * .05; tgt = Math.max(-1, Math.min(1, d)); rate = 14; } else if (m === 'wheel' && !kb) { if (!this.wheelHeld()) this.wheelA *= Math.max(0, 1 - dt * 7); tgt = Math.max(-1, Math.min(1, this.wheelA / 1.05 * S)); rate = 16; } else { tgt = dig; rate = (dig === 0 ? RAMP.off : Math.sign(dig) !== Math.sign(this.steer) && Math.abs(this.steer) > .02 ? 18 : RAMP.on / (1 + speed * RAMP.v)) * S; }
     const d = tgt - this.steer; this.steer += Math.max(-rate * dt, Math.min(rate * dt, d)); if (m === 'wheel') this.wi.style.transform = `rotate(${this.wheelA}rad)`; const g = k.ArrowUp || k.KeyW || T.g ? 1 : 0, b = k.ArrowDown || k.KeyS || T.b ? 1 : 0; this.th += Math.max(-8 * dt, Math.min(20 * dt, g - this.th)); this.br += Math.max(-9 * dt, Math.min(20 * dt, b - this.br)); this.hb = k.Space || T.h ? 1 : 0;
     const gp = navigator.getGamepads?.()[0]; if (gp) { if (Math.abs(gp.axes[0]) > .08) this.steer = gp.axes[0]; const rt = gp.buttons[7]?.value || 0, lt = gp.buttons[6]?.value || 0; if (rt > .05) this.th = rt; if (lt > .05) this.br = lt; if (gp.buttons[0]?.pressed) this.hb = 1; }
     if (!this.look.act) { this.look.x *= Math.max(0, 1 - dt * 5); this.look.y *= Math.max(0, 1 - dt * 5); }
