@@ -12,7 +12,7 @@
 export const firebaseConfig = {
   apiKey: 'AIzaSyCjV1VZqvHaX9OuiwVebaMq2uB6yENJlFY',
   authDomain: 'ralli-1bda9.firebaseapp.com',
-  databaseURL: '',
+  databaseURL: 'https://ralli-1bda9-default-rtdb.europe-west1.firebasedatabase.app',
   projectId: 'ralli-1bda9',
   appId: '1:1072341558891:web:7b987a2a26d57611abb32e',
 };
