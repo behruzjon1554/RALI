@@ -14,7 +14,7 @@
 <script>
 // Yangi versiya chiqsa sahifa o'zi yangilanadi (poyga yoki onlayn xona paytida emas). V = version.json bilan bir xil
 (function () {
-  var V = '2026-12-27.13', sw = navigator.serviceWorker && /^https/.test(location.protocol) ? navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).catch(function () { }) : Promise.resolve(); window.ralliV = V;
+  var V = '2026-12-28.1', sw = navigator.serviceWorker && /^https/.test(location.protocol) ? navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).catch(function () { }) : Promise.resolve(); window.ralliV = V;
   function busy() { var a = window.ralli && ralli.app; return a && (a.playing || (a.ui && a.ui.room)); }
   function check() { if (document.hidden || busy()) return; fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { var k = 'ralli.upd.' + j.v; if (!j.v || j.v === V || busy() || +sessionStorage.getItem(k) > 2) return; sessionStorage.setItem(k, +sessionStorage.getItem(k) + 1); Promise.race([sw, new Promise(function (r) { setTimeout(r, 2500); })]).then(function () { if (!busy()) location.reload(); }); }).catch(function () { }); }
   check(); setInterval(check, 60000); document.addEventListener('visibilitychange', check); addEventListener('pageshow', check);
@@ -36,7 +36,7 @@ addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); windo
   <div id="hTop"><canvas id="hMap" width="360" height="360"></canvas><div id="hInfo"><div id="hPos"><b></b><i></i></div><div id="hTime">0:00.00</div><div id="hSplit"></div></div></div>
   <div id="hBar"><span id="hDots"></span></div>
   <div id="hNote" aria-live="polite"></div><div id="hCount"></div><div id="hWrong"></div><div id="hToast"></div><div id="hUnl"></div>
-  <div id="hSpeed"><svg viewBox="0 0 120 120" aria-hidden="true"><path id="hArcB" d="M24 96A51 51 0 1 1 96 96"/><path id="hArc" d="M24 96A51 51 0 1 1 96 96"/></svg><b id="hKmh">0</b><small>km/h</small><i id="hGear">1</i></div>
+  <div id="hSpeed"><svg viewBox="0 0 120 120" aria-hidden="true"><path id="hArcB" d="M24 96A51 51 0 1 1 96 96"/><path id="hArc" d="M24 96A51 51 0 1 1 96 96"/></svg><b id="hKmh">0</b><small>km/h</small><i id="hGear">1</i><div id="hDmg"></div></div>
   <div id="hBtns"><button id="bCam" class="ib"></button><button id="bReset" class="ib"></button><button id="bMic" class="ib" hidden></button><button id="bPause" class="ib"></button></div>
   <div id="hFans" hidden></div>
   <button id="hReplay" hidden></button>

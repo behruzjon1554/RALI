@@ -123,6 +123,8 @@ export class UI {
   toast(m) { const e = $('hToast'); (e.parentNode === document.body ? e : document.body.appendChild(e)); e.textContent = m; e.classList.add('on'); clearTimeout(this.tt); this.tt = setTimeout(() => e.classList.remove('on'), 3200); }
   // muxlislar paneli: har poygachining ismi, rangi va muxlislari
   fansHud(g, dt) { const e = $('hFans'), F = g.fans, on = !!F && F.dens > 0 && F.racers.length > 0; if (e.hidden === on) e.hidden = !on; if (!on || (this.fhT = (this.fhT || 0) - dt) > 0) return; this.fhT = .3; const L = [...F.racers].sort((a, b) => b.n - a.n), h = `<small>${t('fansN')}</small>` + L.map(r => `<div class="${r.me ? 'me' : ''}"><i style="background:${hex(r.color)}"></i><b>${esc(r.name)}</b><span>${String(Math.round(r.n)).replace(/\B(?=(\d{3})+$)/g, ' ')}</span><em class="${r.d < 0 ? 'no' : ''}">${r.dT > 0 && r.d ? (r.d > 0 ? '+' : '−') + Math.abs(r.d) : ''}</em></div>`).join(''); if (e._h !== h) { e._h = h; e.innerHTML = h; } }
+  // shikast foizi (spidometr ostida) va dvigatel o'chganda tuzatish tugmasini ajratib ko'rsatish
+  dead(on, pct = 0) { const b = $('bReset'); if (b._d !== on) { b._d = on; b.classList.toggle('fix', on); } const e = $('hDmg'), s = pct > 4 ? `${t('dmg')} ${pct}%` : ''; if (e._t !== s) { e._t = s; e.textContent = s; e.className = pct > 55 ? 'hi' : ''; } }
   // avariyani qayta ko'rish tugmasi; ko'rish paytida ekranga teginish o'tkazib yuboradi
   replay(on) { document.body.classList.toggle('replay', on); this.app.input.layout(!on && this.app.playing && this.app.game.state !== 'done' && !this.app.game.pauseUI); }
   frame(dt) {

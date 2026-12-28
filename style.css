@@ -124,3 +124,6 @@ body.tiny #ui.home{gap:.45em}body.tiny .logo h1{font-size:calc(var(--u)*2.9)}bod
 body.replay #hud>:not(#hReplay){visibility:hidden}body.replay::before,body.replay::after{content:"";position:fixed;left:0;right:0;height:9vh;background:#000;z-index:3}body.replay::before{top:0}body.replay::after{bottom:0}body.replay #hReplay{top:auto;bottom:max(11vh,14px)}
 body.cine #touch,body.cine #hSpeed,body.cine #hFans{opacity:0;pointer-events:none}#touch,#hSpeed,#hFans{transition:opacity .25s}
 body.cine #dHow{display:none!important}
+/* shikast */
+#hDmg{position:absolute;left:50%;top:-1.5em;transform:translateX(-50%);font-size:clamp(10px,2.5vmin,15px);font-weight:700;color:#ffd27a;white-space:nowrap}#hDmg.hi{color:#ff8a7a}body.cine #hDmg{opacity:0}
+#bReset.fix{background:var(--red);animation:fix 1s ease-in-out infinite}@keyframes fix{50%{transform:scale(1.14)}}

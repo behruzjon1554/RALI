@@ -33,3 +33,6 @@ three.js r188 (MIT), DRACO dekoderi (Apache-2.0), Basis Universal (Apache-2.0), 
 
 ## Tashqi model qo'shsang
 `models/` ga GLB qo'yib `cars.json` ga yozganda, CC-BY modelning muallifini shu faylga va `cars.json` dagi `author` maydoniga ham yoz: o'yin uni garajda ko'rsatadi.
+
+- `sounds/crash/gup_1.mp3`: Kenney, [Starter Kit Racing](https://github.com/KenneyNL/Starter-Kit-Racing), CC0.
+- `vendor/cannon/`: [cannon-es](https://github.com/pmndrs/cannon-es) 0.20.0, MIT.

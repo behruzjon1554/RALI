@@ -65,12 +65,14 @@ Ko'rinishni burish: ekranni surish. Gamepad ham ishlaydi.
 
 Har o'zgarishda `version.json` dagi `v` va `index.html` dagi `V` ni bir xil yangi qiymatga almashtir: o'yinchilarda sahifa o'zi yangilanadi.
 
-### Avariya (`src/crash.js`)
+### Avariya va shikast (`src/crash.js`, `src/damage.js`, `src/crashsound.js`)
 
-1-bosqich: yondan urilish. Raqib 100 km/soatdan tez kelib yonga tegsa, urilgan mashina cannon-es (`vendor/cannon/`, MIT) dagi qattiq jismga aylanadi: impuls va moment bilan uchadi, 2-4 marta ag'dariladi, to'xtagach o'sha joyda g'ildirakka turadi. Vaqt sekinlashadi (onlaynda yo'q), kamera yondan ko'rsatadi, eshik ochilib haydovchi tushadi, "Qayta ko'rish" 3 burchakdan o'ynaydi.
+Zarba tezligi (zarba yo'nalishi bo'yicha) darajani belgilaydi: 8-40 km/soat yengil (tirnalish), 40-75 o'rta (cho'kish, darz, qism uzilishi), 75+ kuchli.
 
-- Kuch, chegara, sekinlashuv, bo'laklar soni: `CRASH` obyekti. Ovozlar: `src/crashsound.js`. Sinov: Pauza -> Avariya sinovi (yondan).
-- Navbatda: orqadan urilish, oldidan urilish, burilishda ag'darilish, qism uzilishi.
+- **Ag'darilish:** cannon-es (`vendor/cannon/`, MIT) qattiq jismi. Yondan urilish - uchib yumalash, daraxt/tosh/tepalikka 55+ - moment bilan ag'darilish, orqa burchakdan - aylanib ketish. Sozlash: `CRASH`.
+- **Shikast:** vertex deformatsiya, bamper, kapot, eshiklar uziladi va alohida jism bo'lib dumalaydi (11-14 s dan keyin yo'qoladi), oynalar sinadi. Quvvat va rul pasayadi, 105+ da dvigatel o'chadi. Sozlash: `DMG`.
+- **Tuzatish:** ↺ tugmasi yoki R. Kuchli avariyada avtomatik ~2 s sekin takror; "Qayta ko'rish" 3 burchakdan (onlaynda yo'q).
+- **Ovoz:** faqat fayllar, `sounds/crash/README.md` dagi nomlar bilan. Bitta zarbaga bitta ovoz (0.4 s), ko'pi bilan 10 ta qatlam.
 
 ### Muxlislar (`src/fans.js`)
 

@@ -34,7 +34,7 @@ export class DesertGame extends Game {
   }
   speak(txt, urgent = true) { const vo = this.sound.voice?.(); this.sound.say(vo && vo[1] === 'cyr' ? cyr(txt) : txt, urgent); this.talk(1.6); }
   // yo'lga emas, turgan joyida oyoqqa turg'azadi
-  reset(c = this.me) { if (!c?.me || this.state === 'done') return; if (c.crash) this.crash.free(c); const v = c.v, T = this.track, h = Math.atan2(-v.R[2], v.R[8]); v.place(v.p[0], 0, v.p[2], h); v.p[1] = T.ground(v.p[0], v.p[2]) + .15; dug(v, T); this.digT = 0; this.snapPrev(c); this.cut = true; this.upT = 0; }
+  reset(c = this.me) { if (!c?.me || this.state === 'done') return; if (c.crash) this.crash.free(c); this.crash?.repair(c); const v = c.v, T = this.track, h = Math.atan2(-v.R[2], v.R[8]); v.place(v.p[0], 0, v.p[2], h); v.p[1] = T.ground(v.p[0], v.p[2]) + .15; dug(v, T); this.digT = 0; this.snapPrev(c); this.cut = true; this.upT = 0; }
   dig() { if (this.me?.v.bog >= 1 && !this.digT && this.state === 'race') { this.digT = DIG; this.digs++; } }
   step() {
     const v = this.me.v; if (this.pilot) this.drive(v); super.step(); if (this.state !== 'race' || this.me.crash) { if (this.me.crash) this.life.rivalStep(DT); return; } settle(v, this.track, DT); sand(v, this.track, DT, this.digT ? 0 : v.throttle); this.life.rivalStep(DT);
@@ -52,7 +52,7 @@ export class DesertGame extends Game {
     if (this.state !== 'race') return; this.call(v);
     // ---- adashish: nuqtadan uzoqlashyaptimi ----
     const dir = v.speed > 5 ? Math.atan2(v.v[0], -v.v[2]) : this.hdg, e = wrap(br - dir); this.lostT = v.speed > 4 && (Math.abs(e) > 1.25 || Math.abs(this.off) > 260) ? this.lostT + dt : Math.max(0, this.lostT - dt * 2); this.lostCd -= dt; this.lost = this.lostT > 2.5; if (this.lost && this.lostCd <= 0) { this.lostCd = 9; const s = wrap(br - this.hdg) > 0 ? 'R' : 'L'; this.ui.note(`${x('lost')}: ${x(s)}`, 'warn', s + '3'); this.speak(`${x('lost')}, ${x(s)}`); me.view.point = 1; }
-    if (v.impact > .04) { this.sound.crash(v.impact * .7); this.shake = Math.max(this.shake, v.impact * 1.1); navigator.vibrate?.(30 + v.impact * 130); } if (v.impact > .3) { this.badN++; this.fans.ev('crash'); } v.impact = 0; if (v.landing) { this.shake = Math.max(this.shake, v.landing * .8); this.sound.hit(.5 * v.landing, 130, .35); this.puff(v, v.landing); v.landing = 0; }
+    if (v.impact > .04) { this.shake = Math.max(this.shake, v.impact * 1.1); navigator.vibrate?.(30 + v.impact * 130); } if (v.impact > .3) { this.badN++; this.fans.ev('crash'); } v.impact = 0; if (v.landing) { this.shake = Math.max(this.shake, v.landing * .8); this.sound.hit(.5 * v.landing, 130, .35); this.puff(v, v.landing); v.landing = 0; }
     this.upT = !me.crash && v.R[4] < .25 && v.speed < 4 ? this.upT + dt : 0; if (this.upT > 1.5 || !isFinite(v.p[0])) this.reset();
     if (v.bog >= 1 && !this.bogged) { this.ui.note(x('bog'), 'bad'); this.speak(x('bog')); } this.bogged = v.bog >= 1;
   }
