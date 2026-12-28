@@ -14,4 +14,4 @@ Shu papkaga quyidagi nomlar bilan `.mp3` qo'yilsa, o'yin ularni o'zi topadi (kod
 | `qism_1..3` | 3 | bitta metall qism yerga tushishi | 0.3-0.8 s |
 | `ishqalanish_loop` | 1 | metall sudralishi, uzluksiz aylanadigan | 2-4 s |
 
-Hozir bori: `gup_1.mp3` - Kenney, Starter Kit Racing (CC0).
+Hozir 28 ta fayl bor. Hammasi haqiqiy yozuvlardan qatlamlab yig'ilgan (kod bilan yasalmagan). Yaxshirog'i topilsa, shu nom bilan ustiga qo'yish kifoya.
