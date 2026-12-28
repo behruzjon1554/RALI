@@ -8,7 +8,7 @@ const LAYERS = {
   2: [['gup', .75, 0, [1.05, 1.25]], ['metall_orta', .8, 0, [.92, 1.08]]],
   3: [['gup', 1, 0, [.85, 1]], ['metall_kuchli', 1, .01, [.9, 1.06]], ['oyna', .7, .05, [.92, 1.1]], ['bolak', .55, .38, [.92, 1.08]]],
   roll: [['agdarilish', .7, 0, [.9, 1.1], 'gup']], part: [['qism', .5, 0, [.9, 1.15]]], glass: [['oyna', .7, 0, [.92, 1.1]]] };
-const COOL = { hit: .4, roll: .45, part: .38 }, MAX = 10, FAR = 130, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+const COOL = { hit: .4, roll: .8, part: 1.1 }, MAX = 10, FAR = 130, cl = (v, a, b) => Math.max(a, Math.min(b, v));
 const cache = new Map(); let loading = null;
 export class CrashSound {
   constructor(g) { this.g = g; this.last = {}; this.live = new Set(); this.pick = {}; this.scr = 0; this.log = []; }
