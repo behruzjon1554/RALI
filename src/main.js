@@ -7,6 +7,7 @@ import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { UI } from './ui.js';
 import { check } from './progress.js';
+import { account } from './account.js';
 import { loadCars } from './cars.js';
 import { KINDS } from './physics.js';
 const $ = id => document.getElementById(id); setLang(settings.lang);
@@ -16,7 +17,7 @@ class App {
     this.input = new Input(); this.sound = new Sound(settings); this.ui = new UI(this); view.update(); check(); this.ui.texts(); this.progress(0, 'loading');
     await loadCars(); if (!KINDS.includes(settings.vehicle)) settings.vehicle = 'car'; await this.graphics(); await document.fonts?.load("italic 900 40px Rubik").catch(() => { }); addEventListener('resize', () => this.resize()); for (const e of ['orientationchange', 'focusout', 'pageshow']) addEventListener(e, () => { for (const d of [60, 400, 1100]) setTimeout(() => this.resize(), d); });   // iOS o'lchamni kechikib beradi
     this.input.on.KeyC = () => this.camera(); this.input.on.KeyR = () => this.game.state === 'race' && this.game.reset(); this.input.on.Escape = () => this.ui.pause(); document.addEventListener('visibilitychange', () => { if (document.hidden && this.playing && this.game.mode !== 'net') this.ui.pause(true); });
-    await this.menuScene(); if (await this.bench()) return; $('load').classList.add('off'); const j = params.get('room'); const open = () => j ? this.ui.online(j.toUpperCase().slice(0, 5)) : this.ui.menu(); if (isTouch && window.ralliFS && !document.fullscreenElement && !params.get('manual')) this.ui.splash(open); else if (iosWeb && !sessionStorage.getItem('ralli.ios')) this.ui.iosFull(open); else open(); this.back(); this.last = performance.now(); if (params.get('manual')) { app.app = this; app.ready = true; return; } app.app = this; app.ready = true; requestAnimationFrame(x => this.loop(x));
+    account.on = () => { if (this.ui.u.classList.contains('prof')) this.ui.profile(); else if (this.ui.u.classList.contains('home') && !this.ui.u.classList.contains('sp')) this.ui.menu(); }; account.init(); await this.menuScene(); if (await this.bench()) return; await window.ralliIntro; $('load').classList.add('off'); const j = params.get('room'); const open = () => j ? this.ui.online(j.toUpperCase().slice(0, 5)) : this.ui.menu(); if (isTouch && window.ralliFS && !document.fullscreenElement && !params.get('manual')) this.ui.splash(open); else if (iosWeb && !sessionStorage.getItem('ralli.ios')) this.ui.iosFull(open); else open(); this.back(); this.last = performance.now(); if (params.get('manual')) { app.app = this; app.ready = true; return; } app.app = this; app.ready = true; requestAnimationFrame(x => this.loop(x));
   }
   progress(p, k) { $('load').classList.remove('off'); $('loadT').textContent = t(k); $('loadB').firstElementChild.style.transform = `scaleX(${p})`; }
   async graphics() {
@@ -46,6 +47,6 @@ class App {
   applyQuality() { save(); const u = new URL(location.href); u.searchParams.delete('q'); location.replace(u); }   // renderer sifat bilan birga qayta quriladi
   loop(now) { requestAnimationFrame(x => this.loop(x)); // 120 Hz ekranda ham 60 kadr (menyuda 30): telefon qizimasin, batareya tejalsin
     const cap = document.hidden ? 1 : !this.playing ? 30 : this.game.half ? 30 : this.q.fps || 0; if (cap && now - this.last < 1000 / cap - 2.5) return; const ms = now - this.last; this.last = now; if (this.lost || document.hidden || !this.game.world || !$('load').classList.contains('off')) return; this.tick(ms / 1000); this.game.adapt(ms); }
-  tick(dt) { const g = this.game; dt = Math.min(dt, .1); g.update(dt); this.sound.wet = g.wet; this.sound.flying = !!g.me?.crash && !g.me.crash.touch; if (this.playing && g.me) this.sound.update(g.me.v, settings.cam === 0, !g.paused && g.state !== 'idle'); this.ui.frame(dt); g.render(dt); }
+  tick(dt) { const g = this.game; dt = Math.min(dt, .1); if (g.photos?.busy && g.state === 'done') g.photos.tick(); g.update(dt); this.sound.wet = g.wet; this.sound.flying = !!g.me?.crash && !g.me.crash.touch; if (this.playing && g.me) this.sound.update(g.me.v, settings.cam === 0, !g.paused && g.state !== 'idle'); this.ui.frame(dt); g.render(dt); }
 }
 new App().boot().catch(e => { console.error(e); $('loadT').textContent = (/webgl/i.test(e.message) ? 'WebGL2 kerak / WebGL2 required. ' : '') + e.message; });

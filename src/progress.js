@@ -6,7 +6,15 @@ import { FLEET_DATA } from './fleet.js';
 import { CARS } from './cars.js';
 const K = 'ralli.prog', B = 'ralli.board', rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }, wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
 const st = { drift: 0, driftBest: 0, jumps: 0, air: 0, vmax: 0, clean: 0, wins: 0, online: 0, mud: 0, fins: {}, done: {}, title: 'rookie', ...rd(K, {}) }; if (!st.id) st.id = crypto.randomUUID?.() || Math.random().toString(36).slice(2) + Date.now().toString(36);
-export const stats = st, saveP = () => wr(K, st);
+let hook = null; export const onSave = f => { hook = f; };
+export const stats = st, saveP = () => { st.ts = Date.now(); wr(K, st); hook?.(); };
+// ---- akkaunt uchun: yutuqlarni berish va bulutdagisi bilan birlashtirish ----
+export const dumpProg = () => { const { acc, day, ...o } = st; return o; };
+export function mergeProg(p, replace) {
+  if (!p) return; const N = v => typeof v === 'number' && isFinite(v) && v >= 0, same = st.acc && !replace, newer = same && (p.ts || 0) > (st.ts || 0); if (replace) for (const k of Object.keys(st)) if (!['id', 'day', 'paints', 'vehs', 'fins', 'done', 'title'].includes(k)) typeof st[k] === 'number' ? st[k] = 0 : delete st[k];
+  for (const k of ['drift', 'driftBest', 'jumps', 'air', 'vmax', 'clean', 'wins', 'online', 'mud', 'races', 'fanN', 'dDone', 'streakMax']) if (N(p[k])) st[k] = Math.max(st[k] || 0, p[k]); if (N(p.coins)) st.coins = replace || newer ? p.coins : same ? st.coins : Math.max(st.coins || 0, p.coins);
+  const un = (k, d, ok) => { const l = Array.isArray(p[k]) ? p[k].filter(ok) : []; st[k] = [...new Set([...(replace ? d : st[k] || d), ...l])]; }; un('paints', [0], v => Number.isInteger(v) && v >= 0 && v < 32); un('vehs', ['car', 'trophy', 'truck'], v => /^[a-z0-9]{2,12}$/.test(v)); const ob = (k, f) => { const o = replace ? {} : { ...st[k] }; for (const [a, v] of Object.entries(p[k] || {})) if (/^[a-z0-9]{2,14}$/.test(a) && N(v)) o[a] = f(o[a], v); st[k] = o; }; ob('fins', (a, v) => Math.max(a || 0, v)); ob('done', (a, v) => a || v);
+  if ((replace || newer || !st.title) && typeof p.title === 'string') st.title = p.title.slice(0, 14); if ((replace || newer) && typeof p.bonusD === 'string') { st.bonusD = p.bonusD; st.streak = p.streak | 0; st.streakTot = p.streakTot | 0; } }
 const best = t => times.get(t)[0]?.t ?? Infinity, mm = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, timeM = (tr, s) => ({ need: 1, val: () => +(best(tr) <= s), tr, s });
 // c: vinil rangi [fon, yozuv]; kirill/lotin nomlari
 export const MISSIONS = [

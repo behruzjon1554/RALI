@@ -65,6 +65,12 @@ Ko'rinishni burish: ekranni surish. Gamepad ham ishlaydi.
 
 Har o'zgarishda `version.json` dagi `v` va `index.html` dagi `V` ni bir xil yangi qiymatga almashtir: o'yinchilarda sahifa o'zi yangilanadi.
 
+### Profil, akkaunt, suratlar, intro
+
+- **Suratlar** (`src/photos.js`): poyga paytida faqat lahza eslab qolinadi, marradan keyin kino burchakdan chiziladi. Telefonda (IndexedDB) oxirgi 48 tasi turadi. Sozlash: `SHOT`.
+- **Akkaunt** (`src/account.js`): Firebase orqali Google, Apple, pochta, telefon. Kalitlar va yoqilgan usullar: `src/firebase-config.js`. Yutuqlar `users/<uid>/save` da, faqat egasi o'qiydi (`database.rules.json`). Kalit yo'q bo'lsa kirish tugmalari ko'rinmaydi.
+- **Studiya introsi**: `index.html` dagi `#intro`, 3 soniya, teginilsa o'tkazib yuboriladi.
+
 ### Avariya va shikast (`src/crash.js`, `src/damage.js`, `src/crashsound.js`)
 
 Avariya faqat mashina mashinaga 100 km/soatdan tez urilganda bo'ladi (`CRASH.minStriker`); daraxt, tosh, tepalik va yo'ldan chiqish faqat tirnaydi. Yaqinlashish tezligi darajani belgilaydi: 8-40 km/soat yengil (tirnalish), 40-75 o'rta (cho'kish, darz, qism uzilishi), 75+ kuchli.

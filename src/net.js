@@ -5,10 +5,15 @@ import { KINDS } from './physics.js';
 import { myTitle } from './progress.js';
 let cfg = firebaseConfig; const EMU = params.get('emu'); if (EMU && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) cfg = { apiKey: 'demo', projectId: 'demo-ralli', databaseURL: `http://127.0.0.1:9000?ns=demo-ralli-default-rtdb`, appId: '1:1:web:1' };
 export const configured = () => !!(cfg.apiKey && cfg.databaseURL);
-let F = null, conn = null;
+let F = null, conn = null, fb = null;
+// Firebase ilovasi (akkaunt va reyting bitta ulanishdan foydalanadi)
+export function fire() {
+  if (fb) return fb; if (!configured()) return Promise.reject(new Error('noCfg'));
+  fb = (async () => { const [A, U, D] = await Promise.all([import('../vendor/firebase/firebase-app.js'), import('../vendor/firebase/firebase-auth.js'), import('../vendor/firebase/firebase-database.js')]); const app = A.initializeApp(cfg), auth = U.initializeAuth(app, { persistence: EMU ? U.browserLocalPersistence : [U.indexedDBLocalPersistence, U.browserLocalPersistence], ...(EMU ? {} : { popupRedirectResolver: U.browserPopupRedirectResolver }) }), db = D.getDatabase(app); if (EMU) { U.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); D.connectDatabaseEmulator(db, '127.0.0.1', 9000); } await auth.authStateReady(); return { U, D, auth, db }; })(); fb.catch(() => { fb = null; }); return fb;
+}
 export function connect() {
-  if (conn) return conn; if (!configured()) return Promise.reject(new Error('noCfg'));
-  conn = (async () => { const [A, U, D] = await Promise.all([import('../vendor/firebase/firebase-app.js'), import('../vendor/firebase/firebase-auth.js'), import('../vendor/firebase/firebase-database.js')]); const app = A.initializeApp(cfg), auth = U.initializeAuth(app, { persistence: EMU ? U.inMemoryPersistence : [U.indexedDBLocalPersistence, U.browserLocalPersistence] }), db = D.getDatabase(app); if (EMU) { U.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); D.connectDatabaseEmulator(db, '127.0.0.1', 9000); } let off = 0; D.onValue(D.ref(db, '.info/serverTimeOffset'), s => { off = s.val() || 0; }); const u = await U.signInAnonymously(auth); F = { D, db, uid: u.user.uid, now: () => Date.now() + off }; return F; })(); conn.catch(() => { conn = null; }); return conn;
+  if (conn) return conn;
+  conn = (async () => { const { U, D, auth, db } = await fire(); let off = 0; D.onValue(D.ref(db, '.info/serverTimeOffset'), s => { off = s.val() || 0; }); if (!auth.currentUser) await U.signInAnonymously(auth); F = { D, db, get uid() { return auth.currentUser?.uid; }, now: () => Date.now() + off }; return F; })(); conn.catch(() => { conn = null; }); return conn;
 }
 const wait = (p, ms = 12000) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('eNet')), ms))]);
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

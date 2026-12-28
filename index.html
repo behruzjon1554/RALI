@@ -14,7 +14,7 @@
 <script>
 // Yangi versiya chiqsa sahifa o'zi yangilanadi (poyga yoki onlayn xona paytida emas). V = version.json bilan bir xil
 (function () {
-  var V = '2026-12-28.4', sw = navigator.serviceWorker && /^https/.test(location.protocol) ? navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).catch(function () { }) : Promise.resolve(); window.ralliV = V;
+  var V = '2026-12-28.5', sw = navigator.serviceWorker && /^https/.test(location.protocol) ? navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).catch(function () { }) : Promise.resolve(); window.ralliV = V;
   function busy() { var a = window.ralli && ralli.app; return a && (a.playing || (a.ui && a.ui.room)); }
   function check() { if (document.hidden || busy()) return; fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { var k = 'ralli.upd.' + j.v; if (!j.v || j.v === V || busy() || +sessionStorage.getItem(k) > 2) return; sessionStorage.setItem(k, +sessionStorage.getItem(k) + 1); Promise.race([sw, new Promise(function (r) { setTimeout(r, 2500); })]).then(function () { if (!busy()) location.reload(); }); }).catch(function () { }); }
   check(); setInterval(check, 60000); document.addEventListener('visibilitychange', check); addEventListener('pageshow', check);
@@ -48,6 +48,9 @@ addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); windo
   <button id="tHand"></button><button id="tBrake"></button><button id="tGas"></button>
 </div>
 <main id="ui"></main>
+<div id="intro"><svg viewBox="60 180 720 540" aria-hidden="true"><g class="l"><path fill="#fff" d="M197 196H387L378 249H336L291 506H423L368 605H125L134 552H180L233 249H188Z"/></g><g class="d"><path fill="#fff" fill-rule="evenodd" d="M508 196H598C700 196 764 262 764 360C764 490 668 605 522 605H436ZM583 287C640 287 671 322 671 372C671 448 622 514 543 514Z"/></g><g class="o"><path fill="#ff7814" d="M90 673H749L737 700H78Z"/></g></svg><p><b>LOKDRIFT STUDIO</b></p></div>
+<script>// studiya introsi: o'yin fonda yuklanayotganda ko'rinadi, teginilsa o'tkazib yuboriladi
+(function () { var e = document.getElementById('intro'), q = new URLSearchParams(location.search), again = 0; try { again = +sessionStorage.getItem('ralli.intro'); sessionStorage.setItem('ralli.intro', 1); } catch (x) { } if (q.get('manual') && !q.get('intro') || again) { e.remove(); return; } window.ralliIntro = new Promise(function (ok) { var end = function () { if (!e.parentNode || e.className === 'out') return; e.className = 'out'; ok(); setTimeout(function () { e.remove(); }, 450); }; e.addEventListener('click', end); setTimeout(end, matchMedia('(prefers-reduced-motion:reduce)').matches ? 1200 : 3000); }); })();</script>
 <div id="load"><div><h1>RALLI</h1><p id="loadT"></p><div id="loadB"><i></i></div><p id="loadH"></p></div></div>
 <div id="fps" hidden></div>
 <script type="module" src="src/main.js"></script>
