@@ -30,7 +30,7 @@ export class UI {
   // iPhone uchun: Safari oynasisiz, butun ekranda ochish yo'riqnomasi
   iosFull(next) {
     const sh = '<svg viewBox="0 0 48 48"><path d="M24 30V6m-8 8 8-8 8 8M15 20h-5v22h28V20h-5"/></svg>', pl = '<svg viewBox="0 0 48 48"><rect x="8" y="8" width="32" height="32" rx="7"/><path d="M24 16v16M16 24h16"/></svg>';
-    this.page('mid ios', `<h2>${t('iosT')}</h2><p class="mt">${t('iosW')}</p><ol><li><i>${sh}</i><span>${t('ios1')}</span></li><li><i>${pl}</i><span>${t('ios2')}</span></li><li><i><img src="assets/icon-192.png" alt=""></i><span>${t('ios3')}</span></li></ol><button class="ln" data-a="go">${t('iosN')}</button>`, { go: () => { try { sessionStorage.setItem('ralli.ios', 1); } catch { } next(); } });
+    this.page('mid ios', `<h2>${t('iosT')}</h2><p class="mt">${t('iosW')}</p><ol><li><i>${sh}</i><span>${t('ios1')}</span></li><li><i>${pl}</i><span>${t('ios2')}</span></li><li><i><img src="assets/icon-ld-192.png" alt=""></i><span>${t('ios3')}</span></li></ol><button class="ln" data-a="go">${t('iosN')}</button>`, { go: () => { try { sessionStorage.setItem('ralli.ios', 1); } catch { } next(); } });
   }
   setQ(v) { if (v === this.app.qName) return; settings.quality = v; settings.autoLow = false; this.app.progress(.1, 'loading'); this.app.applyQuality(); }
   // ---- menyu ----
