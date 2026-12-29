@@ -14,7 +14,7 @@
 <script>
 // Yangi versiya chiqsa sahifa o'zi yangilanadi (poyga yoki onlayn xona paytida emas). V = version.json bilan bir xil
 (function () {
-  var V = '2026-12-28.12', sw = navigator.serviceWorker && /^https/.test(location.protocol) ? navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).catch(function () { }) : Promise.resolve(); window.ralliV = V;
+  var V = '2026-12-29.1', sw = navigator.serviceWorker && /^https/.test(location.protocol) ? navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).catch(function () { }) : Promise.resolve(); window.ralliV = V;
   function busy() { var a = window.ralli && ralli.app; return a && (a.playing || (a.ui && a.ui.room)); }
   function check() { if (document.hidden || busy()) return; fetch('version.json?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { var k = 'ralli.upd.' + j.v; if (!j.v || j.v === V || busy() || +sessionStorage.getItem(k) > 2) return; sessionStorage.setItem(k, +sessionStorage.getItem(k) + 1); Promise.race([sw, new Promise(function (r) { setTimeout(r, 2500); })]).then(function () { if (!busy()) location.reload(); }); }).catch(function () { }); }
   check(); setInterval(check, 60000); document.addEventListener('visibilitychange', check); addEventListener('pageshow', check);
@@ -26,7 +26,10 @@
   function go() { if (document.fullscreenElement || document.webkitFullscreenElement) return; try { var r = f.call(d, { navigationUI: 'hide' }); if (r && r.then) r.then(function () { var o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(function () { }); }).catch(function () { }); } catch (e) { } }
   addEventListener('touchend', go, { capture: true, passive: true }); addEventListener('click', go, true); window.ralliFS = true;
 })();
-addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.ralliInstall = e; dispatchEvent(new Event('ralli-install')); });
+addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.ralliInstall = e; localStorage.removeItem('ralli.inst'); dispatchEvent(new Event('ralli-install')); });
+// Ilova bo'lib ochilganmi (birinchi teginishdan oldin tekshiriladi, keyin brauzerning to'liq ekrani bilan adashadi)
+window.ralliApp = !!navigator.standalone || matchMedia('(display-mode:standalone)').matches || matchMedia('(display-mode:fullscreen) and (pointer:coarse)').matches;
+addEventListener('appinstalled', function () { localStorage.setItem('ralli.inst', 1); window.ralliInstall = null; dispatchEvent(new Event('ralli-install')); });
 </script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/jsm/"}}</script>
 </head>

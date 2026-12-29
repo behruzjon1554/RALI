@@ -150,3 +150,7 @@ FPS tushsa o'yin avval o't/daraxt masofasini, keyin aniqlikni kamaytiradi. FPS k
 Mashina, salon, ekipaj, daraxt va o'simlik modellari, stikerlar: Lokdrift Studio uchun `tools/` skriptlari bilan yasalgan. Haqiqiy brend logotipi, nomi yoki davlat raqami ishlatilmagan.
 
 three.js (MIT), PeerJS (MIT), Firebase JS SDK (Apache-2.0), Basis Universal (Apache-2.0), meshoptimizer (MIT), Rubik shrifti (SIL OFL 1.1).
+
+## Ilova (PWA)
+
+Ilova o'rnatilganda `src/offline.js` butun o'yinni telefonga yuklaydi, `sw.js` internet yo'qligida shu nusxadan ochadi. Har chiqarishda `version.json` va `index.html` dagi versiyadan keyin `node tools/files.mjs` ishga tushirilishi shart (`files.json` yangilanadi).

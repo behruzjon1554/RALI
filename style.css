@@ -151,3 +151,5 @@ body.cine #dHow{display:none!important}
 .pl i.fa{width:2.1em;height:2.1em;border-radius:50%;background-color:#2a343a}
 .bd b.fb{display:flex;align-items:center;min-width:0}.fb s{text-decoration:none;display:grid;min-width:0}
 #hFans .fa{width:2.05em;height:2.05em}
+
+.pf.get{background:var(--red);border-color:transparent;color:#fff;padding-left:.7em}.pf.get svg{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:5}#offS{opacity:.75;margin-right:auto}
